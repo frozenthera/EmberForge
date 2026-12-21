@@ -719,7 +719,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   section('조작과 물리','이동과 시점',[
     ['walkSpeed','걷기 속도',5.25,.1,30,.01,'m/s'],
     ['runSpeed','달리기 속도',7.82,.1,50,.01,'m/s'],
-    ['jumpHeight','점프 높이',1.2,.1,2.5,.05,'m'],
+    ['jumpHeight','점프 높이',1.4,.1,2.5,.05,'m'],
     ['jumpDuration','점프 체공 시간',.65,.2,2,.01,'초'],
     ['lookSpeed','마우스 감도',.00245,.00005,.03,.00001,'rad/px'],
     ['touchSpeed','터치 감도 배율',2.4,.1,10,.1,'배'],
@@ -1250,7 +1250,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   // Each footprint consists of convex polygons measured in the model's original
   // frame. Edge normals point outwards in XZ, matching Three's positive Y yaw.
   const moldScale=.7;
-  const {basket,basketContour}=root?root.ForgeMaterials:require('./materials.js');
+  const {basket,basketContour,basketDistance}=root?root.ForgeMaterials:require('./materials.js');
   function polygon(x,z,yaw,points){
     let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
     for(let i=0;i<points.length;i++){
@@ -1341,6 +1341,42 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));
       return (x-a.x-t*dx)**2+(z-a.z-t*dz)**2<=margin*margin;
     });
+  }
+  const cos=Math.cos(basket.yaw),sin=Math.sin(basket.yaw);
+  function trayPoint(x,z,radius){
+    const u=x-basket.x,v=z-basket.z;
+    const tx=cos*u-sin*v,tz=sin*u+cos*v;
+    return basketDistance(tx,tz)<-radius?{x:tx,z:tz}:null;
+  }
+  // Both boots and thrown objects use the same tops in the furniture's original frame.
+  // Loose objects use smaller, shape-specific contact margins.
+  function top(id,x,z,feet){
+    const def=defs[id],parts=def.parts;
+    const on=(index,margin)=>contains(parts[index],x,z,feet??margin);
+    if(id==='furnace'){
+      if(feet!=null){
+        const front=(x+3.12)*Math.sin(.19)+(z+2.66)*Math.cos(.19);
+        if(on(0,0)&&front<1.42+feet)return Infinity;
+        if(on(1,0))return z< -1.065+feet?Infinity:2.87;
+        return on(0,0)?1.6:0;
+      }
+      if(on(0,.1))return Infinity;
+      if(on(1,.09))return 2.2;
+    }
+    if(id==='wood'&&on(0,.09))return 1.66;
+    if(id==='crucible'&&on(0,.08))return 2.24;
+    if(id==='stock'&&on(0,0))return trayPoint(x,z,feet??.2)?basket.y:basket.rim;
+    if(id==='mold'&&on(0,.2))return 2.07;
+    if(id==='hilt'&&on(0,.08)){
+      const pad=Math.abs(x-def.x)<.237&&def.saddles.some(offset=>Math.abs(z-def.z-offset)<.088);
+      return pad?def.supportHeight:def.height;
+    }
+    if(id==='tank'&&on(0,0))return 2.14;
+    if(id==='anvil'){
+      if(on(1,.05))return 2.59;
+      if(on(0,0))return 1.16;
+    }
+    return 0;
   }
   function separates(a,b,gap){
     return a.points.some(e=>b.points.every(p=>signed(e,p.x,p.z)>=gap));
@@ -1529,7 +1565,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       get carrying(){return carrying;},get preview(){return preview;},
       pose:id=>poses[id],parts:id=>parts(id,poses[id])};
   }
-  const api={create,defs,ids,type,cabinet,moldScale,contains,home,worldAt,boundary};
+  const api={create,defs,ids,type,cabinet,moldScale,contains,home,worldAt,boundary,top,trayPoint};
   if(typeof module!=='undefined')module.exports=api;
   if(root)root.ForgeLayout=api;
 })(typeof window==='undefined'?null:window);
@@ -3518,13 +3554,30 @@ window.buildWorkshop = function buildWorkshop(w) {
     }
     for (const u of posts) timberPost(p,u,left,right);
   }
+  const crossbeams=[];
   function truss(z) {
+    crossbeams.push(z);
     box(room,0,7.84,z,18,.56,.42,0x603726,.039);
     box(room,0,8.31,z,18,.59,.3,0x492b23,.026);
     for (const s of [-1,1]) {
       beam(room,8.88*s,5.19,6.36*s,7.76,z,.313,.36,0x673d2d,.032);
       for (const x of [2.28,6.64]) box(room,x*s,7.86,z,.239,.663,.468,metal,.017);
     }
+  }
+
+  // Ease the view under the crossbeams and their diagonal wall braces.
+  // This only affects headroom, never the trajectory of the smith's feet.
+  function eyeLimit(x,z){
+    const rafters=8.3;
+    let limit=rafters;
+    for(const beam of crossbeams){
+      const distance=Math.abs(z-beam);
+      if(distance>=1.3)continue;
+      const underside=Math.min(7.4,4.84+(8.88-Math.abs(x))*1.02);
+      const t=Math.max(0,distance-.3);
+      limit=Math.min(limit,underside+(rafters-underside)*t*t*(3-2*t));
+    }
+    return limit;
   }
 
   // The record hangs in the bay opposite the merchant. Keep its frame and
@@ -3618,6 +3671,7 @@ window.buildWorkshop = function buildWorkshop(w) {
     }
     box(room,0,9.1,2.15+extra/2,18,.1,17.4+extra,0x271c1f);
     for (let i=-4;i<=4;i++) box(room,i*2,8.68,2.15+extra/2,.29,.47,17.46+extra,walnut,.023);
+    crossbeams.length=0;
     for (const z of [-2.36,1.41,5.8,9.22]) truss(z);
     for (let z=13.22;z<back-.7;z+=4) truss(z);
     const bays=Math.ceil(extra/6);
@@ -3630,7 +3684,7 @@ window.buildWorkshop = function buildWorkshop(w) {
     room.traverse(item => item.castShadow=false);
     w.batch(room);
   }
-  return {resizeRoom,updateRecord};
+  return {resizeRoom,updateRecord,eyeLimit};
 };
 
 </script>
@@ -5209,7 +5263,7 @@ window.buildStations = function buildStations(w, world) {
 
 </script>
 <script>
-// Player movement and interaction distances use floor coordinates, independently of close-up cameras.
+// Player movement is independent of close-up cameras. Reach uses floor coordinates.
 (function(root) {
 'use strict';
 const B=(root?root.ForgeBalance:require('./balance.js')).values;
@@ -5233,44 +5287,55 @@ for(const id of original.ids)if(id!=='mold'&&original.type(id)==='mold'){
   stations[id]={...stations.mold,name:'주물틀 '+id.slice(4)};
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
-// Test the point in each station's original frame. Only the rear wall moves.
-function valid(x,z,layout=original){
-  if(!Number.isFinite(x)||!Number.isFinite(z)||x< -8.1||x>8.1||z< -3.58||z>9.84+layout.extension||
-     (x>4.98&&z< -3.46))return false;
-  if(Math.abs(x-cabinet.x)<cabinet.halfX+.30&&Math.abs(z-cabinet.z)<cabinet.halfZ+.30)return false;
+const radius=.30,epsilon=1e-8;
+// Infinity denotes a wall. All other heights can support the smith's feet.
+function ground(x,z,layout){
+  const counter=x>5.43&&z< -3.29;
+  if(!Number.isFinite(x)||!Number.isFinite(z)||x< -8.1||x>8.1||z>9.84+layout.extension||
+     z<(counter?-3.98:x>4.98?-3.46:-3.58))return Infinity;
+  let y=counter?2.07:0;
+  if(Math.abs(x-cabinet.x)<cabinet.halfX+radius&&Math.abs(z-cabinet.z)<cabinet.halfZ+radius)y=cabinet.height;
   for(const id of layout.ids){
     if(!layout.present(id))continue;
-    const p=layout.base(id,x,z),def=Layout.defs[id];
-    for(const b of def.parts)if(Layout.contains(b,p.x,p.z,.30))return false;
+    const p=layout.base(id,x,z);
+    y=Math.max(y,Layout.top(layout.type(id),p.x,p.z,radius));
   }
-  return true;
+  return y;
+}
+function valid(x,z,layout=original,y=0){
+  return Number.isFinite(y)&&ground(x,z,layout)<=y+epsilon;
 }
 function create(pose,stepSound=()=>{},layout=original) {
-  const p={x:-4.28,z:8.82,yaw:-.228,pitch:-.232};
-  if(pose && valid(pose.x,pose.z,layout)&&Number.isFinite(pose.yaw)&&Math.abs(pose.yaw)<=Math.PI*2&&Math.abs(pose.pitch)<=1.4) {
-    for(const key of Object.keys(p))p[key]=Number(pose[key]);
+  const p={x:-4.28,z:8.82,yaw:-.228,pitch:-.232,y:0};
+  // Restore on the surface below a saved jump. Old saves without height remain floor poses.
+  if(pose && valid(pose.x,pose.z,layout,pose.y??0)&&Number.isFinite(pose.yaw)&&Math.abs(pose.yaw)<=Math.PI*2&&Math.abs(pose.pitch)<=1.4) {
+    for(const key of ['x','z','yaw','pitch'])p[key]=Number(pose[key]);
+    p.y=ground(p.x,p.z,layout);
   }
+  const gravity=8*B.jumpHeight/(B.jumpDuration*B.jumpDuration);
+  let vy=0,grounded=true;
   // A moved bench may cover the original spawn, or the player may cancel a move
   // while standing where the station will reappear.
   function clearPosition(){
     p.z=Math.min(p.z,9.84+layout.extension);
-    if(valid(p.x,p.z,layout))return;
+    const below=ground(p.x,p.z,layout);
+    if(below<=p.y+epsilon){
+      if(below<p.y-epsilon)grounded=false;
+      return;
+    }
     for(let radius=.1;radius<20;radius+=.1)for(let i=0;i<32;i++){
       const angle=i*Math.PI/16,x=p.x+radius*Math.sin(angle),z=p.z-radius*Math.cos(angle);
-      if(valid(x,z,layout)){p.x=x;p.z=z;return;}
+      if(valid(x,z,layout)){p.x=x;p.z=z;p.y=vy=0;grounded=true;return;}
     }
   }
   clearPosition();
   const keys=new Set();
-  let bob=0,stride=0,airTime=0;
-  // The camera and thrown objects share the same arc. Saves resume on the floor.
-  Object.defineProperty(p,'y',{get(){
-    const t=airTime/B.jumpDuration;
-    return 4*B.jumpHeight*t*(1-t);
-  }});
+  let bob=0,stride=0;
   function jump(){
-    if(airTime>0)return false;
-    airTime=B.jumpDuration;
+    if(!grounded||Math.abs(p.y-ground(p.x,p.z,layout))>epsilon)return false;
+    // The impulse never depends on the destination or the height of the takeoff surface.
+    vy=4*B.jumpHeight/B.jumpDuration;
+    grounded=false;
     bob=stride=0;
     return true;
   }
@@ -5288,16 +5353,28 @@ function create(pose,stepSound=()=>{},layout=original) {
     const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
     const xx=(side*cs-front*sn)*d,zz=(-front*cs-side*sn)*d;
     const x0=p.x,z0=p.z;
-    const n=side||front?Math.ceil(d/.08):0;
+    const n=grounded&&!xx&&!zz?0:Math.ceil(Math.max(Math.abs(xx)/.08,Math.abs(zz)/.08,dt*120));
+    const h=dt/(n||1);
+    let inFlight=!grounded;
     for(let i=0;i<n;i++) {
-      if(valid(p.x+xx/n,p.z,layout))p.x+=xx/n;
-      if(valid(p.x,p.z+zz/n,layout))p.z+=zz/n;
+      // Move over an edge only once the soles have cleared it. Apply gravity
+      // after horizontal motion so a step off an edge starts a fall immediately.
+      if(xx&&valid(p.x+xx/n,p.z,layout,p.y))p.x+=xx/n;
+      if(zz&&valid(p.x,p.z+zz/n,layout,p.y))p.z+=zz/n;
+      const below=ground(p.x,p.z,layout);
+      if(grounded&&below>=p.y-epsilon)continue;
+      grounded=false;
+      inFlight=true;
+      p.y+=(vy-gravity*h/2)*h;
+      vy-=gravity*h;
+      if(vy<0&&p.y<=below+epsilon){
+        p.y=below;
+        vy=bob=stride=0;
+        grounded=true;
+        stepSound();
+      }
     }
-    if(airTime>0){
-      airTime-=dt;
-      if(airTime<1e-8){airTime=0;stepSound();}
-      return 0;
-    }
+    if(inFlight)return 0;
     const dist=Math.hypot(p.x-x0,p.z-z0);
     bob+=(Number(dist>0)-bob)*Math.min(1,dt*11);
     stride+=dist;
@@ -5326,49 +5403,20 @@ if(root)root.ForgeWalk=api;
 (function(root){
   'use strict';
   const B=(root?root.ForgeBalance:require('./balance.js')).values;
-  const {basket,basketDistance}=root?root.ForgeMaterials:require('./materials.js');
+  const {basket}=root?root.ForgeMaterials:require('./materials.js');
   const Layout=root?root.ForgeLayout:require('./layout.js');
   const original=Layout.create();
   const {cabinet}=Layout;
-  const cos=Math.cos(basket.yaw),sin=Math.sin(basket.yaw);
   const HALF=.2, CEILING=8.3;
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const inside=(x,z,layout)=>x>=-7.6&&x<=7.6&&z>=-3.48&&z<=9.6+layout.extension;
-  function trayPoint(x,z){
-    const u=x-basket.x,v=z-basket.z;
-    const tx=cos*u-sin*v,tz=sin*u+cos*v;
-    return basketDistance(tx,tz)<-HALF?{x:tx,z:tz}:null;
-  }
   // Only resting drops on the recessed floor may become stock. Undo both
   // furniture placement and the original rotation of the iron bin.
   function insideBasket(body,layout=original){
     if(!body?.rest||!layout.present('stock')||!(Math.abs(body.y-basket.y-HALF)<1e-6))return null;
     const p=layout.base('stock',body.x,body.z);
-    return trayPoint(p.x,p.z);
-  }
-  function top(id,x,z){
-    const {parts}=Layout.defs[id];
-    const on=(b,margin)=>Layout.contains(b,x,z,margin);
-    if(id==='furnace'){
-      if(on(parts[0],.1))return Infinity;
-      if(on(parts[1],.09))return 2.2;
-    }
-    if(id==='wood'&&on(parts[0],.09))return 1.66;
-    if(id==='crucible'&&on(parts[0],.08))return 2.24;
-    if(id==='stock'&&on(parts[0],0))return trayPoint(x,z)?basket.y:basket.rim;
-    if(id==='mold'&&on(parts[0],HALF))return 2.07;
-    if(id==='hilt'&&on(parts[0],.08)){
-      const h=Layout.defs.hilt;
-      const pad=Math.abs(x-h.x)<.237&&h.saddles.some(offset=>Math.abs(z-h.z-offset)<.088);
-      return pad?h.supportHeight:h.height;
-    }
-    if(id==='tank'&&on(parts[0],0))return 2.14;
-    if(id==='anvil'){
-      if(on(parts[1],.05))return 2.59;
-      if(on(parts[0],0))return 1.16;
-    }
-    return 0;
+    return Layout.trayPoint(p.x,p.z,HALF);
   }
   function surface(x,z,layout){
     if(!inside(x,z,layout))return Infinity;
@@ -5378,7 +5426,7 @@ if(root)root.ForgeWalk=api;
     for(const id of layout.ids){
       if(!layout.present(id))continue;
       const p=layout.base(id,x,z);
-      y=Math.max(y,top(layout.type(id),p.x,p.z));
+      y=Math.max(y,Layout.top(layout.type(id),p.x,p.z));
     }
     return y;
   }
@@ -5410,7 +5458,7 @@ if(root)root.ForgeWalk=api;
     const b={kind,x:clamp(p.x,-7.6,7.6),z:clamp(p.z,-3.48,9.6+layout.extension),yaw,roll:-.25+.32*lane,
       vx:dx*speed,vy:dy*speed,vz:dz*speed,omega:throwing?spin:0,rest:false};
     const base=floor(b,layout),{x,z}=b;
-    b.y=Math.max(base+HALF,3.57+(p.y??0)+.8*dy);
+    b.y=Math.min(CEILING,Math.max(base+HALF,3.57+(p.y??0)+.8*dy));
     // Shorten the release distance if the smith is flush with a wall. Dropping
     // always stays on this side of the bench, even when looking over it.
     const limit=throwing?b.y-HALF:base;
@@ -6252,7 +6300,7 @@ window.createForgeScene = function(canvas,field) {
   const w=forgeGeometry(scene), {box,group,mesh,cyl,bar,glow,rand,batch,flat}=w;
   const layout=field.layout, furniture=forgeFurniture(w,layout,renderer);
   const world=group(scene);
-  const {resizeRoom,updateRecord}=buildWorkshop(w);
+  const {resizeRoom,updateRecord,eyeLimit}=buildWorkshop(w);
   buildCabinet(w,world);
   const cupboard=ForgeLayout.cabinet;
   const storageGlow=new T.Mesh(new T.BoxGeometry(cupboard.halfX*2+.04,cupboard.height+.03,cupboard.halfZ*2+.04),
@@ -6485,7 +6533,8 @@ window.createForgeScene = function(canvas,field) {
       eye.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,1.37/ratio))*180/Math.PI;
       focusAmount+=speed*(1-focusAmount);
     } else {
-      eye.position.set(p.x,4.24+(p.y??0)+(reduced?0:.039*bob),p.z);
+      const height=4.24+(p.y??0)+(reduced?0:.039*bob);
+      eye.position.set(p.x,Math.min(height,eyeLimit(p.x,p.z)),p.z);
       eye.rotation.order='YXZ';
       eye.rotation.set(p.pitch,p.yaw,0);
       eye.fov=ratio<1?B.tallFov:B.wideFov;
