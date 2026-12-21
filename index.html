@@ -719,6 +719,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   section('조작과 물리','이동과 시점',[
     ['walkSpeed','걷기 속도',5.25,.1,30,.01,'m/s'],
     ['runSpeed','달리기 속도',7.82,.1,50,.01,'m/s'],
+    ['jumpHeight','점프 높이',1.2,.1,2.5,.05,'m'],
+    ['jumpDuration','점프 체공 시간',.65,.2,2,.01,'초'],
     ['lookSpeed','마우스 감도',.00245,.00005,.03,.00001,'rad/px'],
     ['touchSpeed','터치 감도 배율',2.4,.1,10,.1,'배'],
     ['wideFov','가로 화면 시야각',58,35,100,1,'°'],
@@ -5260,7 +5262,18 @@ function create(pose,stepSound=()=>{},layout=original) {
   }
   clearPosition();
   const keys=new Set();
-  let bob=0,stride=0;
+  let bob=0,stride=0,airTime=0;
+  // The camera and thrown objects share the same arc. Saves resume on the floor.
+  Object.defineProperty(p,'y',{get(){
+    const t=airTime/B.jumpDuration;
+    return 4*B.jumpHeight*t*(1-t);
+  }});
+  function jump(){
+    if(airTime>0)return false;
+    airTime=B.jumpDuration;
+    bob=stride=0;
+    return true;
+  }
   function turn(dx,dy) {
     p.yaw=(p.yaw-dx*B.lookSpeed)%(Math.PI*2);
     p.pitch=clamp(p.pitch-dy*B.lookSpeed,-1.39,1.39);
@@ -5280,6 +5293,11 @@ function create(pose,stepSound=()=>{},layout=original) {
       if(valid(p.x+xx/n,p.z,layout))p.x+=xx/n;
       if(valid(p.x,p.z+zz/n,layout))p.z+=zz/n;
     }
+    if(airTime>0){
+      airTime-=dt;
+      if(airTime<1e-8){airTime=0;stepSound();}
+      return 0;
+    }
     const dist=Math.hypot(p.x-x0,p.z-z0);
     bob+=(Number(dist>0)-bob)*Math.min(1,dt*11);
     stride+=dist;
@@ -5295,7 +5313,7 @@ function create(pose,stepSound=()=>{},layout=original) {
     const active=typeof id!=='string'||layout.present(id);
     return {distance,near:active&&distance<=(spot.reach??B.pickupReach)*B.reachScale,angle:Math.atan2(Math.sin(a),Math.cos(a))};
   }
-  return {p,keys,tick,locate,turn};
+  return {p,keys,tick,locate,turn,jump};
 }
 const api={stations,create,valid};
 if(typeof module!=='undefined')module.exports=api;
@@ -5392,7 +5410,7 @@ if(root)root.ForgeWalk=api;
     const b={kind,x:clamp(p.x,-7.6,7.6),z:clamp(p.z,-3.48,9.6+layout.extension),yaw,roll:-.25+.32*lane,
       vx:dx*speed,vy:dy*speed,vz:dz*speed,omega:throwing?spin:0,rest:false};
     const base=floor(b,layout),{x,z}=b;
-    b.y=Math.max(base+HALF,3.57+.8*dy);
+    b.y=Math.max(base+HALF,3.57+(p.y??0)+.8*dy);
     // Shorten the release distance if the smith is flush with a wall. Dropping
     // always stays on this side of the bench, even when looking over it.
     const limit=throwing?b.y-HALF:base;
@@ -6467,7 +6485,7 @@ window.createForgeScene = function(canvas,field) {
       eye.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,1.37/ratio))*180/Math.PI;
       focusAmount+=speed*(1-focusAmount);
     } else {
-      eye.position.set(p.x,4.24+(reduced?0:.039*bob),p.z);
+      eye.position.set(p.x,4.24+(p.y??0)+(reduced?0:.039*bob),p.z);
       eye.rotation.order='YXZ';
       eye.rotation.set(p.pitch,p.yaw,0);
       eye.fov=ratio<1?B.tallFov:B.wideFov;
@@ -7477,7 +7495,16 @@ function startWalk(key){
 }
 document.addEventListener('pointerdown',()=>sound.unlock(),{capture:true});
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||!scene||e.repeat)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||!scene)return;
+  if(e.code==='Space'&&!modal.open){
+    e.preventDefault();
+    if(e.repeat)return;
+    sound.unlock();
+    advance();
+    if(walk.jump())leaveFocus();
+    return;
+  }
+  if(e.repeat)return;
   if(e.code==='KeyG'){
     s.gold=Math.min(Number.MAX_SAFE_INTEGER,s.gold+B.goldGrant);
     commit();
