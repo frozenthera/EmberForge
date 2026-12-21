@@ -651,6 +651,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   section('경제', '시작 자원과 해금', [
     ['startGold','초기 소지금',50,0,1000000000,1,'G'],
+    ['goldGrant','G 키 골드 지급량',1000,0,1000000000,1,'G'],
     ['startCharcoal','초기 목탄',0,0,1000000,1,'개'],
     ['startFlux','초기 융제',0,0,1000000,1,'개'],
     ['startNickel','초기 니켈',0,0,1000000,1,'개'],
@@ -6994,7 +6995,15 @@ window.forgeMenus=function(options) {
     sound.play('click');draw();content.scrollTop=0;
     content.querySelector('[data-tab="'+kind+'"]').focus({preventScroll:true});
   });
-  return {open};
+  function refreshWallet(){
+    if(page==='cabinet')return;
+    const active=document.activeElement?.dataset;
+    draw();
+    if(active?.skill)current()?.focus({preventScroll:true});
+    else if(active?.buy)content.querySelector('[data-buy="'+active.buy+'"]')?.focus({preventScroll:true});
+    else if(active?.tab)content.querySelector('[data-tab="'+active.tab+'"]')?.focus({preventScroll:true});
+  }
+  return {open,refreshWallet};
 };
 
 </script>
@@ -7468,7 +7477,14 @@ function startWalk(key){
 }
 document.addEventListener('pointerdown',()=>sound.unlock(),{capture:true});
 document.addEventListener('keydown',e=>{
-  if(modal.open||e.ctrlKey||e.metaKey||e.altKey||!scene||e.repeat)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||!scene||e.repeat)return;
+  if(e.code==='KeyG'){
+    s.gold=Math.min(Number.MAX_SAFE_INTEGER,s.gold+B.goldGrant);
+    commit();
+    if(modal.open)menus.refreshWallet();
+    return;
+  }
+  if(modal.open)return;
   if(layout.carrying&&rotationKey(e.code)){
     // Split the frame at both key edges, including taps shorter than one frame.
     advance();
