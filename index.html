@@ -313,10 +313,7 @@ header,#menu {z-index:3}
 #freedom .brokenChain::after {transform:scaleX(-1)}
 #freedom strong {display:block;margin:.2rem 0 .55rem;font:800 1.82rem/1.35 var(--serif);letter-spacing:.04em}
 #freedom p {display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;color:#dfc19d;font-size:.93rem}
-#freedom p span {white-space:nowrap}
-#freedom p span+span {margin-left:.9em;padding-left:.9em;border-left:1px solid #997653}
 #freedom b {margin-left:.26em;font:700 1.22em/1 Georgia,serif;color:#ffdc89}
-#freedom #freedomGoal {color:#f0daba}
 #freedom:not([hidden])~#objective {display:none}
 #freedom:not([hidden])~#toast {top:auto;bottom:calc(var(--hud-bottom) + var(--hud-height) + 1rem)}
 @media(prefers-reduced-motion:no-preference) {
@@ -330,7 +327,6 @@ header,#menu {z-index:3}
   #freedom {padding:.4rem .5rem .7rem}
   #freedom strong {font-size:1.45rem;margin:.15rem 0 .45rem}
   #freedom p {font-size:.88rem}
-  #freedom p span+span {margin-left:.65em;padding-left:.65em}
 }
 
 
@@ -591,7 +587,7 @@ header,#menu {z-index:3}
       </svg>
     </div>
     <strong>자유를 되찾았습니다</strong>
-    <p><span>완성한 검 <b id="freedomValue"></b></span><span>해방 목표 <b id="freedomGoal"></b></span></p>
+    <p>완성한 검 <b id="freedomValue"></b></p>
   </div>
   <div id="objective" role="status" aria-live="polite" hidden></div>
   <div id="aim"></div>
@@ -841,10 +837,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return {id,name:'새 광석 '+n,ingot:'새 주괴 '+n,blade:'새 검 '+n,color:colors[(n-1)%colors.length]};
   }
   const oreDefaults = {
-    iron:      [10, 0, 15, 64, 86, 12, 138, 3, 100],
-    hematite:  [32, 2, 55, 68, 88, 20, 220, 3.8, 90],
-    magnetite: [90, 4, 72, 73, 91, 30, 320, 4.7, 80],
-    meteor:    [240, 6, 88, 78, 94, 42, 500, 5.5, 70]
+    iron:      [10, 15, 64, 86, 12, 138, 3, 100],
+    hematite:  [32, 55, 68, 88, 20, 220, 3.8, 90],
+    magnetite: [90, 72, 73, 91, 30, 320, 4.7, 80],
+    meteor:    [240, 88, 78, 94, 42, 500, 5.5, 70]
   };
   function schemaFor(catalog=defaultCatalog) {
     const rows=[];
@@ -854,10 +850,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         section(row.group,row.section,rows,id)(startKey(id),'초기 '+name,0,'개',0,1000000);
     }
     for (const {id,name} of catalog) {
-      const [cost,required,power,low,high,hits,value,seconds,cooling] = oreDefaults[id]||oreDefaults.iron;
+      const [cost,power,low,high,hits,value,seconds,cooling] = oreDefaults[id]||oreDefaults.iron;
       const ore = section('원석',name,rows,id);
       ore(id + 'Cost', '개당 구매가', cost, 'G', 0, 100000000);
-      ore(id + 'Required', '필요 용광로 단계', required, '단계', 0, 20);
       ore(id + 'MinPower', '제련에 필요한 최소 화력', power, '점', 0, 100);
       ore(id + 'IdealMin', '단조 적정 온도 하한', low, '%', 1, 99);
       ore(id + 'IdealMax', '단조 적정 온도 상한', high, '%', 1, 99);
@@ -916,8 +911,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const bellows = skill('장비 강화','풀무','bellows',70);
   bellows('bellowsAir','기본 공기 주입량',10,'점',1,100);
   bellows('bellowsAirStep','단계당 공기 주입량 증가',1,'점',0,100);
-  bellows('bellowsLimit','기본 풀무의 최대 화력',50,'점',1,100);
-  bellows('bellowsLimitStep','단계당 최대 화력 증가',9,'점',0,100);
   bellows('pumpInterval','풀무질 간격',.48,'초',.05,10,.01);
   const fire = section('화력과 연료','불 관리');
   fire('startPower','시작 화력',0,'점',0,100);
@@ -1134,7 +1127,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     values.skillShakeMs=Math.min(values.skillShakeMs,values.skillHoldMs-1);
     values.minHeat = Math.min(values.minHeat, values.maxHeat - 2);
     for (const {id} of catalog) {
-      values[id + 'Required'] = Math.min(values.furnaceMax, values[id + 'Required']);
       const lower = Math.max(values.minHeat, values[id + 'IdealMin']);
       values[id + 'IdealMin'] = Math.min(values.maxHeat - 1, lower);
       const upper = Math.max(values[id + 'IdealMin'], values[id + 'IdealMax']);
@@ -1855,28 +1847,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 </script>
 <script>
-// The blower limits airflow, and the selected fuel independently limits the fire.
+// Fuel sets the ceiling. The bellows control how much each stroke adds.
 (function(root){
   'use strict';
   const B=(root?root.ForgeBalance:require('./balance.js')).values;
   const fuels=['wood','charcoal','coke'];
-  const limit=r=>Math.min(100,B.bellowsLimit+B.bellowsLimitStep*r);
   const air=r=>B.bellowsAir+B.bellowsAirStep*r;
-  const maxPower=(fuel,r)=>Math.min(limit(r),B[fuel+'Peak']||0);
+  const maxPower=fuel=>B[fuel+'Peak']||0;
+  // With continuous decay, touching the threshold for an instant yields zero
+  // exposure. An exact match is sustainable only if decay is switched off.
+  const canSustain=(peak,min,loss=B.fireDecay)=>peak>min||(peak===min&&loss===0);
   // Rank adds an equal amount of burn time, so even full insulation loses heat.
   const decay=(rank=0)=>B.fireDecay/(1+B.insulationBonus/100*(rank/B.insulationMax));
   const fuelRate=(rank=0)=>Math.max(.05,1-rank*B.fuelSavingStep/100);
   const gain=({bellows=0,fireBonus=0})=>air(bellows)*(1+fireBonus*B.fireBonusStep/100);
   const clamp=(n,max)=>Number.isFinite(n)?Math.max(0,Math.min(n,max)):0;
-  function restore(raw,rank){
+  function restore(raw){
     if(!raw)raw={fuel:'wood',remaining:B.startFuel,power:B.startPower};
     const fuel=fuels.includes(raw.fuel)?raw.fuel:'wood';
     const remaining=clamp(raw.remaining,B[fuel+'Duration']);
-    return {fuel,remaining,power:remaining?clamp(raw.power,maxPower(fuel,rank)):0,
+    return {fuel,remaining,power:remaining?clamp(raw.power,maxPower(fuel)):0,
       cooldown:clamp(raw.cooldown,B.pumpInterval)};
   }
-  // Grade belongs to the remaining fuel, even when the embers have gone out
-  // or both grades happen to be limited by the same bellows.
+  // Remaining fuel keeps its grade even after the fire goes out.
   function lowerFuel(f,id){
     return f.remaining>0&&fuels.includes(id)&&fuels.indexOf(id)<fuels.indexOf(f.fuel);
   }
@@ -1887,13 +1880,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const embers=f.remaining>0?f.power*(B.refillCap/100):0;
     f.fuel=id;
     f.remaining=B[id+'Duration'];
-    f.power=Math.min(embers,maxPower(id,s.ranks.bellows));
+    f.power=Math.min(embers,maxPower(id));
     return true;
   }
   function pump(s){
     const f=s.fire;
     if(f.cooldown>0)return false;
-    f.power=f.remaining?Math.min(maxPower(f.fuel,s.ranks.bellows),f.power+gain(s.ranks)):0;
+    f.power=f.remaining?Math.min(maxPower(f.fuel),f.power+gain(s.ranks)):0;
     f.cooldown=B.pumpInterval;
     return true;
   }
@@ -1924,7 +1917,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     f.cooldown=Math.max(0,(f.cooldown||0)-dt);
     if(f.cooldown<1e-8)f.cooldown=0;
   }
-  const api={fuels,air,limit,maxPower,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,tick};
+  const api={fuels,air,maxPower,canSustain,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,tick};
   if(typeof module!=='undefined')module.exports=api;
   if(root)root.ForgeFire=api;
 })(typeof window==='undefined'?null:window);
@@ -2019,20 +2012,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   const quote=(base,bonus=0)=>Math.max(B.priceFloor,gold(base*(1+bonus)));
   function create(ores,starter,heart){
-    const sorted=[...ores].sort((a,b)=>a.value-b.value);
-    const fuels=Fire.fuels.map(id=>({cost:B[id+'Cost']||0,peak:B[id+'Peak']}));
+    const fuels=Fire.fuels.map(id=>({cost:B[id+'Cost']||0,peak:Fire.maxPower(id)}));
+    // This estimate assumes the smith can buy fuel and pump up to its peak.
+    // The furnace still checks the live flame during the actual melt.
+    const fuelFor=ore=>fuels.find(f=>Fire.canSustain(f.peak,ore.minPower));
+    const candidates=ores.filter(fuelFor);
+    const first=candidates.includes(starter)?starter:candidates[0];
     const byId=new Map(ores.map(o=>[o.id,o]));
     const parts=heart ? Object.entries(heart.recipe.parts) : [];
     const batch=parts.reduce((sum,[,n])=>sum+n,0);
     const charge=parts.reduce((sum,[id,n])=>sum+byId.get(id).cost*n,0);
     function economy(s){
       const r=s.ranks;
-      const reachable=Math.min(Fire.limit(r.bellows),Math.max(...fuels.map(f=>f.peak)));
-      const ready=ore=>ore.required<=r.furnace && ore.minPower<=reachable;
-      let best=starter,steps=r.power+r.hammer+r.anvil+r.critBonus;
-      for(const ore of sorted){
-        if(ore.value>best.value && ready(ore)){best=ore;steps++;}
-      }
+      let steps=r.power+r.hammer+r.anvil+r.critBonus;
       // The reference sword uses nickel and one normal strike, then every
       // remaining mark up to N. Prepared fever and a third dip can beat it.
       function reference(ore){
@@ -2040,12 +2032,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return (normal+critical*(ore.bestHits-1))*(1+B.nickelBonus/100)*
           (ore===heart?1+B.heartBonus/100:1);
       }
-      if(heart && ready(heart) && B.oreCount+r.capacity>=batch && reference(heart)>reference(best)){
-        best=heart;steps++;
+      let best=first,forgePrice=best?reference(best):0;
+      for(const ore of candidates){
+        const price=reference(ore);
+        if(price>forgePrice){best=ore;forgePrice=price;}
       }
-      const fuel=fuels.find(f=>f.peak>=best.minPower);
-      const materialCost=(best===heart ? (charge+B.nickelCost)/batch : best.cost+B.nickelCost)+(fuel?.cost||0);
-      const forgePrice=reference(best);
+      if(heart && fuelFor(heart) && B.oreCount+r.capacity>=batch){
+        const price=reference(heart);
+        if(price>forgePrice){best=heart;forgePrice=price;steps++;}
+      }
       let treatment=1;
       if(s.tankInstalled&&s.tankOwned){
         const success=B.successValueBase+B.successValueStep*r.successValue;
@@ -2054,6 +2049,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Descriptive only. The count never multiplies a sword or unlocks freedom.
         steps+=1+Math.min(2,r.successValue)+(r.great?1+r.greatValue:0);
       }
+      if(!best)return {steps,target:0,materialCost:0,ore:null,forgePrice:0,treatment};
+      const fuel=fuelFor(best);
+      const materialCost=(best===heart ? (charge+B.nickelCost)/batch : best.cost+B.nickelCost)+fuel.cost;
       const target=quote(forgePrice,(treatment-1)*(B.bonusFirst+B.bonusSecond)/100);
       return {steps,target,materialCost,ore:best.id,forgePrice,treatment};
     }
@@ -2184,13 +2182,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const RAW_STAGES = ['ore', 'additive', 'fuel'];
   const ORES = Balance.ores.map(meta => {
     const id = meta.id;
-    return { ...meta, cost:B[id+'Cost'], required:B[id+'Required'], minPower:B[id+'MinPower'],
+    return { ...meta, cost:B[id+'Cost'], minPower:B[id+'MinPower'],
       idealMin:B[id+'IdealMin'], idealMax:B[id+'IdealMax'], bestHits:B[id+'BestHits'],
       value:B[id+'Value'], seconds:B[id+'Seconds'], cooling:B[id+'Cooling'] };
   });
   const byId = new Map(ORES.map(o => [o.id, o]));
-  const starter = ORES.find(o => !o.required && o.minPower <= Fire.maxPower('wood',0)) ||
-    ORES.find(o => !o.required) || ORES[0];
+  // Select a tutorial and relief ore that can be smelted with free firewood.
+  const starter = ORES.find(o => Fire.canSustain(Fire.maxPower('wood'), o.minPower)) || ORES[0];
   const ADDITIVES = [
     { id: 'charcoal', name: '목탄', cost: B.charcoalCost, color: 0x756473, description: '타격당 단조량이 ' + B.charcoalBonus + '% 증가합니다.' },
     { id: 'flux', name: '융제', cost: B.fluxCost, color: 0xffedbe, description: '단조에 알맞은 온도 범위가 넓어집니다.' },
@@ -2234,7 +2232,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const name = recipe?.name || parts.map(o=>o.name).join('·')+' '+ratio.join(':')+' 합금';
     const color = [16,8,0].reduce((rgb,bits) => rgb | (Math.round(mean(o=>(o.color>>bits)&255))<<bits),0);
     const alloy = { id, name, recipe, ingot:name+' 주괴', blade:name+(recipe?' 검':'검'), color,
-      required:peak('required'), minPower:peak('minPower'), seconds:peak('seconds'),
+      minPower:peak('minPower'), seconds:peak('seconds'),
       idealMin:mean(o=>o.idealMin), idealMax:mean(o=>o.idealMax), bestHits:Math.round(mean(o=>o.bestHits)),
       value:mean(o=>o.value), cooling:mean(o=>o.cooling) };
     alloys.set(id,alloy);
@@ -2342,7 +2340,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     upgrade('equipment', 'insulation', '보온', '풀무질로 지핀 불의 화력이 더 오래 유지됩니다.', efficiency(Fire.decay,true)),
     upgrade('equipment', 'fireBonus', '화력 보너스', '같은 양의 공기로 더 강한 불을 지핍니다.', efficiency(r=>Fire.gain({fireBonus:r}))),
     upgrade('equipment', 'fuelSaving', '연료 절약', '같은 연료로 불을 더 오래 피웁니다.', efficiency(Fire.fuelRate,true)),
-    upgrade('equipment', 'bellows', '풀무', '주입하는 공기량과 최대 화력이 증가합니다.', efficiency(Fire.air)),
+    upgrade('equipment', 'bellows', '풀무', '한 번에 더 많은 공기를 넣어 연료의 최대 화력에 더 빨리 도달합니다.', efficiency(Fire.air)),
     upgrade('equipment', 'hammer', '단조 망치', '타격마다 단조량과 검의 가치가 더 많이 오릅니다.', efficiency(Economy.factor)),
     upgrade('equipment', 'anvil', '모루', '금속이 천천히 식고 한 타의 가치가 오릅니다.', efficiency(Economy.factor)),
     upgrade('equipment', 'stockUnlock', '철제 광석 보관함 해금', '상인의 도구·가구 탭에서 철제 광석 보관함을 구매할 수 있습니다.', unlock),
@@ -2431,7 +2429,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       interval, normalInterval, feverInterval, feverReduction: reduction,
       cooldown, maxHeat, minHeat, heatRatio: heatRatio(s, maxHeat),
       carryLimit: carryLimit(r.carry), capacity: capacity(r.capacity), extension: extension(r.expansion),
-      minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel,r.bellows),
+      minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel),
       canSmelt: Fire.burning(smith.fire,ore.minPower),
       fireDecay: Fire.decay(r.insulation), fuelRate: Fire.fuelRate(r.fuelSaving), pumpGain: Fire.gain(r),
       air: Fire.air(r.bellows), heatSpeed: smith.fire.power / B.referencePower,
@@ -2594,7 +2592,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         s.inventory[id] = B['start'+id[0].toUpperCase()+id.slice(1)];
       }
     }
-    s.fire = Fire.restore(raw.fire, s.ranks.bellows);
+    s.fire = Fire.restore(raw.fire);
     s.crucible = crucibleState(raw.crucible, capacity(s.ranks.capacity));
     // Split bundled materials from older saves into one held object and the remainder.
     if (!detached) {
@@ -2612,9 +2610,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       s.ranks.feverNeed = legacy;
     }
     const id = old && raw.stage === 'held' ? 'ingot' : raw.stage;
-    // A changed unlock threshold affects new pickups. Previously paid work survives a rebalance.
-    const alreadyPaid = Number.isSafeInteger(raw.oreUnits) && raw.oreUnits > 0;
-    const ore = ORES.find(o => o.id === raw.ore && (alreadyPaid || o.required <= s.ranks.furnace));
+    const ore = byId.get(raw.ore);
     if (ore) {
       s.ore = ore.id;
       if (!RAW_STAGES.includes(id)) {
@@ -2725,10 +2721,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pot = data => crucibleState(data, capacity(s.ranks.capacity));
     function ensureSupply() {
       if (!B.emergencySupply || s.tutorial.step || s.stage !== 'idle' || hasOtherWork()) return;
-      const canWork = ORES.some(o => s.ranks.furnace >= o.required &&
-        (s.inventory[o.id] || s.delivery[o.id] || (s.crucible.ore === o.id && s.crucible.oreUnits) || o.cost <= s.gold));
-      const fallback = ORES.find(o => s.ranks.furnace >= o.required);
-      if (!canWork && fallback) Materials.put(s,'delivery',fallback.id);
+      const stocked = id => s.inventory[id] || s.delivery[id];
+      if (s.crucible.oreUnits || stocked(starter.id)) return;
+      // Spending the last coins on a high-grade ore can leave no way to fuel it.
+      const canCraft = ORES.some(ore => {
+        const budget = s.gold - (stocked(ore.id) ? 0 : ore.cost);
+        if (budget < 0) return false;
+        return Fire.fuels.some(id => Fire.canSustain(Fire.maxPower(id), ore.minPower) &&
+          (id === 'wood' || stocked(id) || (s.fire.fuel === id && s.fire.remaining > 0) || B[id+'Cost'] <= budget));
+      });
+      if (!canCraft) Materials.put(s,'delivery',starter.id);
     }
     ensureSupply();
     const stats = (work = s) => statsFor(work, s);
@@ -2806,13 +2808,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     function items() {
       return CATALOG.map(item => {
-        const { id, kind } = item;
+        const { id } = item;
         const cost = id === starter.id && B.emergencySupply && s.tutorial.step === 11
           ? Math.min(s.gold, item.cost) : item.cost;
-        let locked = '';
-        if (kind === 'ore' && s.ranks.furnace < item.required) locked = '용광로 ' + item.required + '단계 필요';
-        return { required: 0, idealMin: 0, idealMax: 0, ...item, cost, owned: s.inventory[id], waiting: s.delivery[id] || 0,
-          locked, affordable: !locked && s.gold >= cost };
+        return { idealMin: 0, idealMax: 0, ...item, cost, owned: s.inventory[id], waiting: s.delivery[id] || 0,
+          locked: '', affordable: s.gold >= cost };
       });
     }
 
@@ -2831,7 +2831,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function purchase(id) {
       const row = items().find(item => item.id === id);
       if (!row) return blocked('상품을 찾을 수 없습니다.');
-      if (row.locked) return blocked(row.locked);
       if (!row.affordable) return blocked('골드가 부족합니다.');
       if (!Materials.put(s,'delivery',id)) return blocked('수령대가 가득 찼습니다.');
       s.gold -= row.cost;
@@ -3039,8 +3038,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     function beginSmelt(vessel) {
-      if(!vessel.oreUnits || (vessel.additiveUnits && vessel.additiveUnits<s.crucible.additiveRequired) ||
-          s.ranks.furnace<oreFor(vessel).required)return false;
+      if(!vessel.oreUnits || (vessel.additiveUnits && vessel.additiveUnits<s.crucible.additiveRequired))return false;
       vessel.stage='smelting';
       return true;
     }
@@ -3078,7 +3076,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           return take ? event('pickup', '빈 도가니를 들었습니다.') : event('place', '빈 도가니를 올렸습니다.');
         case 'loaded':
           if(take)return event('pickup','도가니를 들었습니다.');
-          if (s.ranks.furnace < oreFor(s).required) return blocked('용광로 ' + oreFor(s).required + '단계 이상이 필요합니다.');
           if(!beginSmelt(s))return event('place','도가니를 올렸습니다.');
           return {...event('smelt', oreFor(s).name + ' 제련'), waiting:!stats().canSmelt};
         case 'smelting':
@@ -4256,7 +4253,24 @@ window.ForgeStallData=[
 (function(T){
   'use strict';
   const fmt=n=>n.toLocaleString('ko-KR')+' G';
-  const records=[['발터',542800],['지그문트',250000],['오르딘',100000]];
+  // The board is a narrow view of the smiths' records. It never reads the
+  // freedom threshold or announces how many names remain.
+  const records=[
+    ['린',320],['에다',580],['토빈',960],
+    ['마렌',1650],['브람',2820],['유나',4700],
+    ['다렌',7980],['로웬',13600],['세라',22400],
+    ['헤르만',37600],['아일라',62100],['오르딘',100000],
+    ['카일',158700],['지그문트',250000],['레나',371500],
+    ['발터',542800],['브리다',698400],['루칸',841650],['이솔데',976380]
+  ];
+  const visibleCount=3;
+  function firstRecord(value){
+    // A tie still leaves a record to beat. Keep a full panel even when
+    // fewer than three remain, without empty slots or a last-place label.
+    let first=0;
+    while(first<records.length-visibleCount&&records[first][1]<value)first++;
+    return first;
+  }
   function scoreboard(face){
     const canvas=document.createElement('canvas');
     canvas.width=1024;canvas.height=512;
@@ -4267,7 +4281,7 @@ window.ForgeStallData=[
     face.name='bestSwordText';
     face.material.map=map;
     face.castShadow=face.receiveShadow=false;
-    let best,goal;
+    let best;
     function text(value,x,y,width,style,color,align='center'){
       ctx.font=style;ctx.fillStyle=color;ctx.textAlign=align;
       ctx.fillText(value,x,y,width);
@@ -4278,27 +4292,26 @@ window.ForgeStallData=[
       ctx.fillStyle=c;ctx.fillRect(x,y,w,h);
     }
     return function update(value=0){
-      const target=ForgeBalance.values.freedomGoal;
-      if(best===value&&goal===target)return;
-      best=value;goal=target;
+      if(best===value)return;
+      best=value;
+      const start=firstRecord(value);
       ctx.clearRect(0,0,1024,512);
       rect(0,0,1024,512,'#201d29');
       ctx.textBaseline='middle';
-      rect(65,47,293,3,gold);rect(666,47,293,3,gold);
-      text('해 방   조 건',512,51,266,font(41),'#ffcf82');
-      text(fmt(goal),512,132,936,'bold 98px Georgia, serif','#ffe4a1');
-      rect(35,191,954,3,'#976842');
-      for(let i=0;i<4;i++){
-        const own=i===3, [name,n]=own?['내 최고 기록',value]:records[i];
-        const y=232+i*72, ink=own?jade:ivory;
+      rect(54,34,405,3,'#936b46');rect(565,34,405,3,'#936b46');
+      text('◆',512,37,40,font(31),gold);
+      for(let i=0;i<=visibleCount;i++){
+        const own=i===visibleCount;
+        const [name,n]=own?['내 최고 기록',value]:records[start+i];
+        const y=own?428:103+i*104, ink=own?jade:ivory;
         if(own){
-          rect(34,415,956,76,'#22353c');rect(34,415,956,2,'#77b6a4');
-        }else rect(52,y+35,920,2,'#443541');
+          rect(34,368,956,119,'#22353c');rect(34,368,956,3,'#77b6a4');
+        }else if(i<visibleCount-1)rect(54,y+51,916,2,'#513e40');
         // Leave the left edge clear of the pointing finger seen from the anvil.
-        text(own||value>n?'◆':'◇',146,y+2,40,font(31),own?jade:gold);
-        text(name,190,y+3,277,font(39),ink,'left');
-        for(let x=478;x<550;x+=18)rect(x,y,4,3,'#825d44');
-        text(fmt(n),938,y+3,370,'bold 46px Georgia, serif',ink,'right');
+        text(own?'◆':'◇',150,y+1,44,font(37),own?jade:gold);
+        text(name,202,y+2,319,font(52),ink,'left');
+        for(let x=537;x<594;x+=18)rect(x,y,4,3,'#967552');
+        text(fmt(n),937,y+2,325,'bold 60px Georgia, serif',ink,'right');
       }
       map.needsUpdate=true;
     };
@@ -8311,19 +8324,18 @@ window.forgeMenus=function(options) {
     if(kind==='alloys')return head+alloyBook();
     const items=game.items();
     if(kind==='ore')return head+items.filter(i=>i.kind==='ore').map(oreRow).join('');
-    const B=window.ForgeBalance.values;
+    const B=window.ForgeBalance.values,fire=window.ForgeFire;
     const {fuelRate}=game.stats();
     const visible=i=>i.id!=='wood'&&(i.kind==='additive'||i.kind==='fuel');
     const goods=items.filter(visible).map(i=>{
       const stock='철제 광석 보관함 '+n(i.owned)+'개 · 수령 대기 '+n(i.waiting)+'개';
-      const fuel=i.id==='charcoal'||i.id==='coke';
+      const fuel=fire.fuels.includes(i.id);
       let description=i.description;
       if(fuel){
         const seconds=Math.round(B[i.id+'Duration']/fuelRate);
-        description='<b class="fuel-peak">연료 최대 화력 '+n(B[i.id+'Peak'])+'점</b> · '+n(seconds)+'초 연소'+
+        description='<b class="fuel-peak">연료 최대 화력 '+n(fire.maxPower(i.id))+'점</b> · '+n(seconds)+'초 연소'+
           (i.id==='charcoal'?'<br>부가 재료로 사용 시 타격당 단조량 +'+B.charcoalBonus+'%':'');
       }
-      if(i.locked&&!description.includes(i.locked))description+='<br><b class="lock-reason">'+i.locked+'</b>';
       const price=art('gold')+n(i.cost)+' G';
       return row(fuel?i.id:i.kind,i.name+' <small>'+stock+'</small>',description,button(i.id,i.affordable,price),i.id);
     });
@@ -8558,7 +8570,6 @@ function updateFreedom(dt){
   const banner=$('#freedom');
   if(s.freedomPending){
     text($('#freedomValue'),n(s.bestSwordValue)+' G');
-    text($('#freedomGoal'),n(B.freedomGoal)+' G');
     banner.hidden=false;
     freedomTime=7;
     s.freedomPending=false;
