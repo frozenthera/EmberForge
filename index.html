@@ -120,8 +120,8 @@ dialog::backdrop {background:#09050db0;backdrop-filter:blur(5px)}
 
 /* First person view */
 header,#menu {z-index:3}
-#aim,#critical {pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:100%}
 #aim {
+  pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:100%;
   width:clamp(6px,.44rem,9px);aspect-ratio:1;background:#fff;
   border:1px solid #23141bc2;box-shadow:0 0 3px #1d0e14aa;
 }
@@ -137,10 +137,10 @@ header,#menu {z-index:3}
   content:"";position:absolute;inset:auto 0 0;height:1px;
   background:linear-gradient(90deg,transparent,#f2be6499 36%,#ffe3a4 50%,#f2be6499 64%,transparent);
 }
-#critical {
-  z-index:2;width:clamp(44px,3.3rem,60px);aspect-ratio:1;
-  border:2px solid rgb(255 242 164 / 72%);background:transparent;
-}
+#critical {position:absolute;inset:0;z-index:2;pointer-events:none}
+#critical svg {display:block}
+#weakOutline {stroke:rgb(255 240 158 / 82%);stroke-width:2.25px;stroke-linejoin:round;
+  filter:drop-shadow(0 0 1.5px rgb(99 49 5 / 80%))}
 /* The heat sits between the scene and the controls. Only the rim lights up. */
 .feverRim {
   display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden;
@@ -469,6 +469,7 @@ header,#menu {z-index:3}
     .skill-requirement {padding:.36rem .57rem}
   }
   @media (max-width:440px),(max-height:500px) {
+    [data-branch="fever"] {--orb:min(3.55rem,16vw)}
     .node-price {display:none}
     .skill-window {scrollbar-gutter:auto;scrollbar-width:thin}
     [data-branch] {padding:.82rem .24rem 1.14rem}
@@ -596,7 +597,9 @@ header,#menu {z-index:3}
   <div id="objective" role="status" aria-live="polite" hidden></div>
   <div id="aim"></div>
   <div id="targetName" hidden></div>
-  <div id="critical" aria-label="크리티컬 지점" hidden><span></span></div>
+  <div id="critical" aria-label="크리티컬 영역" hidden>
+    <svg width="100%" height="100%" aria-hidden="true"><path id="weakOutline" fill="none"/></svg>
+  </div>
   <div id="floats" aria-hidden="true"></div>
   <div id="merchantSpeech" role="status" aria-label="상인" aria-atomic="true" hidden></div>
   <div id="toast" role="status" hidden></div>
@@ -837,8 +840,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ore(id + 'Cost', '개당 구매가', cost, 'G', 0, 100000000);
       ore(id + 'Required', '필요 용광로 단계', required, '단계', 0, 20);
       ore(id + 'MinPower', '제련에 필요한 최소 화력', power, '점', 0, 100);
-      ore(id + 'IdealMin', '단조·열처리 적정 온도 하한', low, '%', 1, 99);
-      ore(id + 'IdealMax', '단조·열처리 적정 온도 상한', high, '%', 1, 99);
+      ore(id + 'IdealMin', '단조 적정 온도 하한', low, '%', 1, 99);
+      ore(id + 'IdealMax', '단조 적정 온도 상한', high, '%', 1, 99);
       ore(id + 'BestHits', '가치가 오르는 타격 수', hits, '회', 1, 10000);
       ore(id + 'Value', '검 기본 가치', value, 'G', 1, 100000000);
       ore(id + 'Seconds', '기본 제련 시간', seconds, '초', 0.01, 600, 0.01);
@@ -852,7 +855,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   charcoal('charcoalBonus', '단조량 증가율', 25, '%', 0, 1000);
   const flux = section('부가 재료', '융제');
   flux('fluxCost', '개당 구매가', 8, 'G', 0, 100000000);
-  flux('fluxMargin', '적정 온도 양쪽 확장 폭', 6, '%p', 0, 100);
+  flux('fluxMargin', '단조 적정 온도 양쪽 확장 폭', 6, '%p', 0, 100);
   const nickel = section('부가 재료', '니켈');
   nickel('nickelCost', '개당 구매가', 24, 'G', 0, 100000000);
   nickel('nickelBonus', '판매가 증가율', 30, '%', 0, 1000);
@@ -909,18 +912,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   power('powerBase', '기본 단조량', 10, '점', 1, 10000);
   power('powerStep', '단계당 단조량 증가량', 2, '점', 0, 10000);
   const tempo = skill('단조 강화', '속타', 'tempo', 48);
-  tempo('tempoBase', '기본 타격 간격', 1, '초', 0.01, 60, 0.01);
-  tempo('tempoStep', '단계당 간격 단축', 0.03, '초', 0, 60, 0.01);
+  tempo('tempoBase', '기본 타격 간격', 2, '초', 0.01, 60, 0.01);
+  tempo('tempoMin', '최대 강화 시 타격 간격', 1, '초', 0.01, 60, 0.01);
   const chance = skill('단조 강화', '약점 간파', 'critChance', 65);
   chance('markBase', '약점 출현 확률', 24, '%', 0, 100, 0.1);
   chance('markStep', '단계당 약점 출현 확률 증가', 7, '%p', 0, 100, 0.1);
-  chance('critTolerance', '검날 길이 대비 약점 반경', 8, '%', 0, 100, 0.1);
+  const range = skill('단조 강화', '약점 확장', 'critRange', 80);
+  range('critWidthBase', '검날 대비 기본 약점 길이', 16, '%', 0.1, 100, 0.1);
+  range('critWidthMax', '최대 강화 시 약점 길이', 100, '%', 0.1, 100, 0.1);
   const bonus = skill('단조 강화', '집중 타격', 'critBonus', 70);
   bonus('critBonusBase', '크리티컬 추가 단조량', 60, '%', 0, 1000);
   bonus('critBonusStep', '단계당 추가 단조량 증가', 15, '%p', 0, 1000);
 
-  const fever = skill('피버 강화', '피버 타임', 'fever', 195, 1);
-  fever('feverInterval', '평소 대비 피버 타격 간격', 50, '%', 1, 100);
+  skill('피버 강화', '피버 타임', 'fever', 195, 1);
+  const speed = skill('피버 강화', '피버 가속', 'feverSpeed', 155);
+  speed('feverReductionBase', '피버 기본 타격 간격 감소율', 30, '%', 0, 99, 0.1);
+  speed('feverReductionMax', '최대 강화 시 타격 간격 감소율', 50, '%', 0, 99, 0.1);
   const need = skill('피버 강화', '점화', 'feverNeed', 120);
   need('feverNeedBase', '발동에 필요한 게이지', 100, '점', 1, 100000);
   need('feverNeedStep', '단계당 요구량 감소', 6, '점', 0, 100000);
@@ -933,16 +940,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   const tank = section('열처리 강화', '냉각조');
   tank('quenchTime', '담금질 완전 냉각 시간', 3.5, '초', 0.01, 600, 0.01);
-  tank('heatRetention', '열처리 후 내열 한계 유지율', 78, '%', 1, 100);
-  tank('coldEfficiency', '완전히 식은 검날의 열처리 보너스 효율', 5, '%', 0, 100);
+  tank('quenchStart', '내열 한계 대비 가열 비율 (초과 시 시작)', 30, '%', 0, 98);
+  tank('quenchFull', '내열 한계 대비 최대 효율 기준 (이상)', 80, '%', 1, 99);
+  const retention = section('열처리 강화', '직전 내열 한계 유지율');
+  retention('retentionFirst', '첫 번째 담금 후', 70, '%', 1, 100);
+  retention('retentionSecond', '두 번째 담금 후', 50, '%', 1, 100);
+  retention('retentionLater', '세 번째부터 매번', 30, '%', 1, 100);
+  const treatment = section('열처리 강화', '단조 기본가에 더하는 보너스');
+  treatment('bonusFirst', '첫 번째 보너스 적용률', 100, '%', 0, 100);
+  treatment('bonusSecond', '두 번째 보너스 적용률', 50, '%', 0, 100);
+  treatment('bonusLater', '세 번째부터 직전 보너스 적용률에 곱하는 비율', 20, '%', 0, 100);
   const success = skill('열처리 강화', '열처리 숙련', 'successRange', 225);
-  success('successMinHeat', '성공 온도 하한', 42, '%', 0, 100);
-  success('successMaxHeat', '성공 온도 상한', 64, '%', 0, 100);
+  success('successMinHeat', '성공 하한 (남은 담금질 시간)', 42, '%', 0, 100);
+  success('successMaxHeat', '성공 상한 (남은 담금질 시간)', 64, '%', 0, 100);
   success('successRangeStep', '단계당 양쪽 확장 폭', 2, '%p', 0, 100);
   skill('열처리 강화', '대성공', 'great', 650, 1);
   const great = skill('열처리 강화', '정밀 냉각', 'greatRange', 330, 7);
-  great('greatMinHeat', '대성공 온도 하한', 49, '%', 0, 100);
-  great('greatMaxHeat', '대성공 온도 상한', 57, '%', 0, 100);
+  great('greatMinHeat', '대성공 하한 (남은 담금질 시간)', 49, '%', 0, 100);
+  great('greatMaxHeat', '대성공 상한 (남은 담금질 시간)', 57, '%', 0, 100);
   great('greatRangeStep', '단계당 양쪽 확장 폭', 1, '%p', 0, 100);
   const successValue = skill('열처리 강화', '담금질 명인', 'successValue', 285);
   successValue('successValueBase', '기본 성공 배율', 1.45, '배', 1, 100, 0.01);
@@ -974,6 +989,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if(raw[key]===old)delete raw[key];
       }
     }
+    // Old exports stored a fixed step, a radius and a remaining interval.
+    // Adopt the new defaults for untouched settings. Preserve tuned endpoints.
+    if(raw && (Number.isFinite(raw.tempoStep)||Number.isFinite(raw.critTolerance)||Number.isFinite(raw.feverInterval))){
+      raw={...raw};
+      if(Number.isFinite(raw.tempoStep)&&!Object.hasOwn(raw,'tempoMin')){
+        const base=Number.isFinite(raw.tempoBase)?raw.tempoBase:1;
+        if(base===1&&raw.tempoStep===.03)delete raw.tempoBase;
+        else{
+          raw.tempoBase=base;
+          raw.tempoMin=base-raw.tempoStep*(Number.isFinite(raw.tempoMax)?raw.tempoMax:8);
+        }
+      }
+      if(Number.isFinite(raw.critTolerance))raw.critWidthBase??=2*raw.critTolerance;
+      if(Number.isFinite(raw.feverInterval)&&raw.feverInterval!==50)raw.feverReductionBase??=100-raw.feverInterval;
+    }
     const values = {};
     if (raw?.oreCatalog!==undefined) {
       // A corrupt local catalog must not prevent loading a workshop. The editor
@@ -998,6 +1028,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const upper = Math.max(values[id + 'IdealMin'], values[id + 'IdealMax']);
       values[id + 'IdealMax'] = Math.min(values.maxHeat - 1, upper);
     }
+    values.tempoMin = Math.min(values.tempoBase, values.tempoMin);
+    values.feverReductionMax = Math.max(values.feverReductionBase, values.feverReductionMax);
+    values.critWidthMax = Math.max(values.critWidthBase, values.critWidthMax);
+    values.quenchFull = Math.max(values.quenchStart + 1, values.quenchFull);
+    values.bonusSecond = Math.min(values.bonusFirst, values.bonusSecond);
     values.successMaxHeat = Math.max(values.successMinHeat, values.successMaxHeat);
     values.greatMinHeat = Math.max(values.successMinHeat, Math.min(values.greatMinHeat, values.successMaxHeat));
     values.greatMaxHeat = Math.max(values.greatMinHeat, Math.min(values.greatMaxHeat, values.successMaxHeat));
@@ -1030,7 +1065,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // Inventory owns the counts. Each visible piece keeps its identity and surface-local position.
 (function (root) {
   'use strict';
-  const catalog = (root ? root.ForgeBalance : require('./balance.js')).ores;
+  const {ores:catalog,values:B} = root ? root.ForgeBalance : require('./balance.js');
   const ids = [...catalog.map(o=>o.id),'charcoal','nickel','flux','wood','coke'];
   const basket = {x:-6.42,y:.86,z:2.03,yaw:.62,width:2.86,depth:2.86,corner:.10,lip:.21,rim:1.34};
   const tables = {
@@ -1093,11 +1128,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   // Approximate minerals by rounded stones and logs by horizontal capsules.
   // The contact height decreases smoothly when a piece nests between neighbours.
-  function support(pieces,zone,id,x,z,end = pieces.length) {
+  function support(pieces,zone,id,x,z) {
     const h = height(id), r = radius(id), length = shaft(id);
     let y = h;
-    for (let i=0; i<end; i++) {
-      const p = pieces[i];
+    for (const p of pieces) {
       if (p.zone !== zone) continue;
       const span = r + radius(p.id), dz = p.z-z;
       if (Math.abs(dz) >= span) continue;
@@ -1108,42 +1142,148 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return y;
   }
 
-  function settle(pieces,zone) {
-    // Insertion order is also support order. Removing a lower piece can move the whole stack.
-    pieces.forEach((p,i) => {
-      if (p.zone === zone) p.y = support(pieces,zone,p.id,p.x,p.z,i);
+  // Local coordinates let a bin and its contents move as one. Once installed
+  // again, the same loose pieces resume falling, rolling and pushing each other.
+  function wake(s,zone) {
+    for(const p of s.materials)if(p.zone===zone){
+      p.rest=false;
+      p.leaned=false;
+      p.quiet=0;
+    }
+  }
+
+  function body(p,motion) {
+    const safe=(v,max)=>Number.isFinite(v)?clamp(v,max):0;
+    const yaw=Number.isFinite(motion?.yaw)?motion.yaw:p.uid*2.39996;
+    return Object.assign(p,{
+      vx:safe(motion?.vx,32),vy:safe(motion?.vy,32),vz:safe(motion?.vz,32),
+      yaw:p.id==='wood'?0:yaw%(2*Math.PI),
+      rx:safe(motion?.rx,Math.PI),rz:safe(motion?.rz??motion?.roll,Math.PI),
+      quiet:Math.max(0,safe(motion?.quiet,1)),rest:motion?.rest===true,leaned:motion?.leaned===true
     });
   }
 
-  function place(s,zone,id,x,z,preferred) {
-    const uid = allocate(s,preferred), limit = bounds(zone,id);
-    const aimed = Number.isFinite(x) && Number.isFinite(z);
-    let best, score = Infinity;
-    if (aimed) ({x,z}=point(limit,x,z));
-    // Search a small spiral around an exact drop, or scatter probes over the entire board.
-    // Seeding by identity keeps migrations reproducible without consuming gameplay randomness.
-    const seed = uid % 104729;
-    for (let i=0; i<48; i++) {
-      let px,pz;
-      if (aimed) {
-        const angle = (seed+i)*2.39996323, distance = .54*Math.sqrt(i/47);
-        px = x+distance*Math.cos(angle);
-        pz = z+distance*Math.sin(angle);
-      } else {
-        const k = seed*113+i;
-        px = (2*(k*.754877666 % 1)-1)*limit.x;
-        pz = (2*(k*.569840296 % 1)-1)*limit.z;
+  // Small semi-implicit steps with iterative contact projection. Keep a local
+  // set of candidate pairs for each step; a sleeping pile costs no solver work.
+  function simulate(pieces,dt) {
+    const n=pieces.length, pairs=[];
+    const shapes=pieces.map(p=>({r:radius(p.id),h:height(p.id),l:shaft(p.id),...bounds(p.zone,p.id)}));
+    const span=Math.min(3,dt), steps=Math.ceil(span*90), step=span/steps;
+    const friction=Math.exp(-B.friction*step), rolling=Math.exp(-.25*B.friction*step);
+    for(let k=0;k<steps;k++){
+      pairs.length=0;
+      for(let i=0;i<n;i++){
+        const p=pieces[i],a=shapes[i];
+        a.contact=false;
+        a.x0=p.x;a.y0=p.y;a.z0=p.z;
+        p.vy-=step*B.gravity;
+        p.x+=step*p.vx;p.y+=step*p.vy;p.z+=step*p.vz;
+        for(let j=0;j<i;j++){
+          const q=pieces[j],b=shapes[j];
+          if(Math.abs(p.z-q.z)>a.r+b.r+.04||Math.abs(p.y-q.y)>a.h+b.h+.04||
+              Math.abs(p.x-q.x)>a.r+b.r+a.l+b.l+.04)continue;
+          pairs.push(i,j);
+        }
       }
-      ({x:px,z:pz}=point(limit,px,pz));
-      const y = support(s.materials,zone,id,px,pz);
-      const cost = y + (aimed ? Math.hypot(px-x,pz-z)*1.1 : 0);
-      if (cost < score) {
-        best = {id,uid,zone,x:px,y,z:pz};
-        score = cost;
-        if (score === height(id)) break;
+      for(let iter=0;iter<5;iter++){
+        for(let t=0;t<pairs.length;t+=2){
+          const i=pairs[t],j=pairs[t+1],p=pieces[i],q=pieces[j],a=shapes[i],b=shapes[j];
+          const r=a.r+b.r,h=a.h+b.h;
+          let dx=p.x-q.x,dz=p.z-q.z;
+          dx-=clamp(dx,a.l+b.l);
+          const dy=p.y-q.y;
+          const d2=(dx*dx+dz*dz)/(r*r)+dy*dy/(h*h);
+          if(d2>=1)continue;
+          a.contact=b.contact=true;
+          // A perfectly vertical contact on two irregular rocks is unstable.
+          // A slight lean picks an escape side without consuming gameplay RNG.
+          const upper=dy>=0?p:q;
+          if(!upper.leaned&&dx*dx+dz*dz<.0009){
+            upper.leaned=true;
+            const theta=(p.uid*13+q.uid)*2.39996323;
+            const lean=.18*step,log=a.l+b.l>0;
+            const u=log?0:lean*Math.cos(theta);
+            const v=lean*(log?Math.sign(Math.sin(theta)):Math.sin(theta));
+            p.x+=u;p.z+=v;q.x-=u;q.z-=v;
+          }
+          const dist=Math.sqrt(d2);
+          const push=.5*(1-dist)/Math.max(.14,dist);
+          p.x+=dx*push;p.y+=dy*push;p.z+=dz*push;
+          q.x-=dx*push;q.y-=dy*push;q.z-=dz*push;
+        }
+        for(let i=0;i<n;i++){
+          const p=pieces[i],a=shapes[i];
+          p.x=clamp(p.x,a.x);p.z=clamp(p.z,a.z);
+          if(a.corner)({x:p.x,z:p.z}=point(a,p.x,p.z));
+          p.y=Math.max(p.y,a.h);
+        }
+      }
+      let asleep=true;
+      for(let i=0;i<n;i++){
+        const p=pieces[i],a=shapes[i];
+        const dx=p.x-a.x0,dz=p.z-a.z0,ground=p.y===a.h;
+        const roll=ground?(p.vy< -1.65?B.slide:friction):a.contact?rolling:1;
+        // A deep intersection during migration must not launch the pile.
+        p.vx=Math.abs(p.x)===a.x&&p.vx*p.x>0?-B.wallBounce*p.vx:clamp(dx/step,5)*roll;
+        p.vz=Math.abs(p.z)===a.z&&p.vz*p.z>0?-B.wallBounce*p.vz:clamp(dz/step,5)*roll;
+        p.vy=ground?(p.vy< -1.65?-B.bounce*p.vy:0):clamp((p.y-a.y0)/step,15);
+        p.rx=wrap(p.rx+dz/a.r);
+        if(!a.l)p.rz=wrap(p.rz-dx/a.r);
+        const slow=p.vx*p.vx+p.vy*p.vy+p.vz*p.vz<.0016;
+        p.quiet=slow?Math.min(.18,p.quiet+step):0;
+        if(p.quiet<.18)asleep=false;
+      }
+      if(asleep){
+        for(const p of pieces){
+          p.vx=p.vy=p.vz=0;
+          p.rest=true;
+        }
+        return true;
       }
     }
-    s.materials.push(best);
+    return false;
+  }
+  function wrap(angle){
+    return angle>Math.PI?angle-2*Math.PI:angle< -Math.PI?angle+2*Math.PI:angle;
+  }
+  function tick(s,dt,stockActive=true) {
+    if(!Number.isFinite(dt)||dt<=0||!s.materials?.length)return false;
+    let changed=false;
+    for(const zone of ['stock','delivery']){
+      if(zone==='stock'&&!stockActive)continue;
+      if(!s.materials.some(p=>p.zone===zone&&!p.rest))continue;
+      if(simulate(s.materials.filter(p=>p.zone===zone),dt))changed=true;
+    }
+    return changed;
+  }
+
+  function place(s,zone,id,x,z,preferred,motion) {
+    const uid = allocate(s,preferred), limit = bounds(zone,id);
+    const aimed = Number.isFinite(x) && Number.isFinite(z);
+    let best;
+    if (aimed) {
+      ({x,z}=point(limit,x,z));
+      // A thrown item is already on the pile. Only items placed by hand
+      // should fall from above the highest contact at the chosen location.
+      const y=motion?.y??support(s.materials,zone,id,x,z);
+      best={id,uid,zone,x,y,z};
+    }
+    // Scatter new deliveries and overflow from rapid successive drops.
+    // Seed by identity to keep imports reproducible without gameplay RNG.
+    if(!best||(!motion&&best.y>1.6)){
+      const seed=uid%104729;
+      for(let i=0;i<32;i++){
+        const k = seed*113+i;
+        const {x:px,z:pz}=point(limit,(2*(k*.754877666 % 1)-1)*limit.x,(2*(k*.569840296 % 1)-1)*limit.z);
+        const y=support(s.materials,zone,id,px,pz);
+        if(!best||y<best.y)best={id,uid,zone,x:px,y,z:pz};
+        if(y===height(id))break;
+      }
+    }
+    if(Number.isFinite(motion?.y))best.y=Math.max(height(id),Math.min(6,motion.y));
+    else best.y=Math.min(6,Math.max(best.y+.04,zone==='stock'?.65:.55));
+    wake(s,zone);
+    s.materials.push(body(best,motion));
     return best;
   }
 
@@ -1170,7 +1310,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       missing[p.id]--;
       return true;
     });
-    if (s.materials.length !== length) settle(s.materials,zone);
+    if (s.materials.length !== length) wake(s,zone);
     while (ids.some(id => missing[id]>0)) {
       for (const id of ids) if (missing[id]>0) {
         place(s,zone,id);
@@ -1196,20 +1336,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
         const {id,zone} = p, uid = allocate(s,p.uid), limit = bounds(zone,id);
         const {x,z} = point(limit,p.x,p.z);
-        s.materials.push({id,uid,zone,x,y:support(s.materials,zone,id,x,z),z});
+        // Old saves only had horizontal coordinates and insertion-order stacks.
+        // Preserve previously simulated poses and velocities on a round trip.
+        const y=Number.isFinite(p.y)?p.y:support(s.materials,zone,id,x,z);
+        s.materials.push(body({id,uid,zone,x,y:Math.max(height(id),Math.min(6,y)),z},p));
       }
     }
     sync(s);
   }
 
-  function put(s,zone,id,x,z,uid) {
+  function put(s,zone,id,x,z,uid,motion) {
     if (!valid(zone,id)) return null;
     if (!s.materials) sync(s);
     const totals = s[tables[zone].counts];
     if (totals[id] >= Number.MAX_SAFE_INTEGER) return null;
     totals[id] = (totals[id] || 0) + 1;
     reconcile(s,zone,id);
-    return place(s,zone,id,x,z,uid);
+    return place(s,zone,id,x,z,uid,motion);
   }
 
   function take(s,zone,id,uid) {
@@ -1225,7 +1368,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (index < 0) return null;
     const [piece] = s.materials.splice(index,1);
     totals[id]--;
-    settle(s.materials,zone);
+    wake(s,zone);
     reconcile(s,zone);
     return piece;
   }
@@ -1234,7 +1377,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return { materials:s.materials.map(p => ({...p})), nextMaterial:s.nextMaterial };
   }
 
-  const api = {restore, put, take, sync, save, basket, basketContour, basketDistance, basketPoint};
+  const api = {restore, put, take, sync, save, tick, wake, radius, height, shaft, basket, basketContour, basketDistance, basketPoint};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.ForgeMaterials = api;
 })(typeof window === 'undefined' ? null : window);
@@ -1648,7 +1791,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function (root) {
   'use strict';
   const defaults = {
-    feverNeed:['fever'], feverGain:['fever'], feverDuration:['fever'],
+    feverNeed:['fever'], feverGain:['fever'], feverDuration:['fever'], feverSpeed:['fever'],
     successRange:['tankOwned'], great:['tankOwned'], successValue:['tankOwned'],
     greatRange:['tankOwned','great'], greatValue:['tankOwned','great']
   };
@@ -1816,7 +1959,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const cooling = (rank, ore = starter) => Math.max(0.01,
     rounded((B.coolingRate - B.coolingStep * rank) * ore.cooling / 100));
   const power = r => B.powerBase + B.powerStep * r;
-  const period = r => Math.max(0.01, rounded(B.tempoBase - B.tempoStep * r));
+  // Each rank adds the same number of strikes per second. Do not round cooldowns.
+  const period = r => 1 / (1 / B.tempoBase + (1 / B.tempoMin - 1 / B.tempoBase) * (r / B.tempoMax));
+  const feverReduction = r => (B.feverReductionBase + (B.feverReductionMax - B.feverReductionBase) * (r / B.feverSpeedMax)) / 100;
+  const critWidth = r => (B.critWidthBase + (B.critWidthMax - B.critWidthBase) * (r / B.critRangeMax)) / 100;
+  function weakRange(center, width) {
+    if (center == null) return null;
+    // Shift the whole segment at the point or tang, never clip the purchased width.
+    const min = clamp(center - width / 2, -.5, .5 - width);
+    return {min, max: min + width};
+  }
+  function hitsWeakSpot(range, u) {
+    return !!range && u >= range.min - EPS && u <= range.max + EPS;
+  }
   const markChance = r => Math.min(100, rounded(B.markBase + B.markStep * r)) / 100;
   const bonus = r => (B.critBonusBase + B.critBonusStep * r) / 100;
   const need = r => Math.max(1, B.feverNeedBase - B.feverNeedStep * r);
@@ -1831,6 +1986,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const carryLimit = rank => 1 + rank;
   const capacity = rank => B.oreCount + rank;
   const extension = rank => rank * B.expansionStep;
+
+  // Each dip consumes the next step of this blade's heat budget, even on a miss.
+  function heatLimit(attempts = 0) {
+    if (!attempts) return B.maxHeat;
+    const first = B.maxHeat * B.retentionFirst / 100;
+    if (attempts === 1) return first;
+    return first * B.retentionSecond / 100 * (B.retentionLater / 100) ** (attempts - 2);
+  }
+  function heatRatio(work, limit = heatLimit(work.result?.treatments)) {
+    // In water, heat represents the remaining dip time, not the entry temperature.
+    if (work.stage === 'quench') return work.quenchRatio;
+    return limit > 0 ? clamp(work.heat / limit, 0, 1) : 0;
+  }
+  function bonusWeight(attempt) {
+    if (attempt === 1) return B.bonusFirst / 100;
+    return B.bonusSecond / 100 * (B.bonusLater / 100) ** (attempt - 2);
+  }
+  function treatmentPrice(basePrice, bonus) {
+    return int(Math.round(basePrice * (1 + bonus)), B.priceFloor);
+  }
   // Each skill compares its own effect with rank zero. Shorter waits mean higher throughput.
   const efficiency = (measure, inverse=false) => (rank, ranks) => {
     const base = measure(0,ranks), value = measure(rank,ranks);
@@ -1858,10 +2033,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     upgrade('equipment', 'expansion', '대장간 확장', '대장간을 넓혀 작업 공간을 확보합니다.', efficiency(r=>15.4+extension(r))),
     upgrade('character', 'carry', '재료 운반', '더 많은 재료나 주괴를 함께 듭니다. 서로 다른 광석도 함께 들 수 있습니다.', efficiency(carryLimit)),
     upgrade('character', 'power', '완력', '한 번 두드릴 때의 기본 단조량이 늘어납니다.', efficiency(power)),
-    upgrade('character', 'tempo', '속타', '망치를 더 빠르게 휘두릅니다.', efficiency(period,true)),
+    upgrade('character', 'tempo', '속타', '평소 타격 속도가 오르고 피버 중에도 더 빠르게 두드립니다.', efficiency(period,true)),
     upgrade('character', 'critChance', '약점 간파', '직접 맞히면 크리티컬이 발생하는 약점이 더 자주 나타납니다.', efficiency(markChance)),
+    upgrade('character', 'critRange', '약점 확장', '검날을 따라 약점이 넓어집니다. 피버 중에도 같은 범위가 적용됩니다.', efficiency(critWidth)),
     upgrade('character', 'critBonus', '집중 타격', '크리티컬 타격의 단조량이 증가합니다.', efficiency(r=>1+bonus(r))),
     upgrade('fever', 'fever', '피버 타임', '피버 중에는 매 타격마다 약점이 표시되고 단조 간격이 짧아집니다.', unlock),
+    upgrade('fever', 'feverSpeed', '피버 가속', '피버 중에 타격 간격이 더 짧아집니다.', efficiency(r=>1-feverReduction(r),true)),
     upgrade('fever', 'feverNeed', '점화', '더 적은 게이지로 피버를 발동합니다.', efficiency(need,true)),
     upgrade('fever', 'feverGain', '열정', '한 번 두드릴 때 채우는 게이지가 증가합니다.', efficiency(gain)),
     upgrade('fever', 'feverDuration', '지속력', '피버가 더 오래 지속됩니다.', efficiency(duration)),
@@ -1892,7 +2069,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     // Fever belongs to the smith and carries across workpieces.
     return {
       stage: 'idle', count: 1, rawIds: [], rawTypes: [], ore: starter.id, oreTypes: [], oreUnits: 0, oreRequired: 1,
-      additive: '', additiveUnits: 0, fuelId: '', rawId: 0, timer: 0, heat: 0, heatScore: 0, quenchHeat: 0,
+      additive: '', additiveUnits: 0, fuelId: '', rawId: 0, timer: 0, heat: 0, heatScore: 0, quenchHeat: 0, quenchRatio: 0,
       progress: 0, strength: 0, length: 0, hits: 0, elapsed: 0, fresh: true, feverSwing: false,
       crit: null, sinceMark: 0, criticals: 0, heatSum: 0, rhythmSum: 0,
       forgeValue: 0, result: null
@@ -1915,19 +2092,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function statsFor(s, smith = s) {
     const r = smith.ranks, ore = oreFor(s);
     const normalInterval = period(r.tempo);
-    const feverInterval = normalInterval * (B.feverInterval / 100);
+    const reduction = feverReduction(r.feverSpeed);
+    const feverInterval = normalInterval * (1 - reduction);
+    const width = critWidth(r.critRange);
     const interval = smith.fever > 0 ? feverInterval : normalInterval;
     // A swing already in motion keeps its shorter recovery if fever expires mid-swing.
     const cooldown = s.feverSwing ? feverInterval : interval;
     const canSwing = s.stage === 'forging' && smith.coldRecovery <= EPS && (s.fresh || s.elapsed + EPS >= cooldown);
     const margin = s.additive === 'flux' ? B.fluxMargin : 0;
     const multiplier = (1 + B.anvilStep / 100 * r.anvil) * (s.additive === 'nickel' ? 1 + B.nickelBonus / 100 : 1);
-    // Later passes leave a progressively smaller interval in which to lift the blade.
-    const maxHeat = s.result ? B.maxHeat * (B.heatRetention / 100) ** s.result.treatments : B.maxHeat;
+    const maxHeat = heatLimit(s.result?.treatments);
     const minHeat = s.result ? 0 : B.minHeat;
     return {
       ore, canSwing, ready: canSwing && s.heat > 0,
-      interval, cooldown, maxHeat, minHeat,
+      interval, normalInterval, feverInterval, feverReduction: reduction,
+      cooldown, maxHeat, minHeat, heatRatio: heatRatio(s, maxHeat),
       carryLimit: carryLimit(r.carry), capacity: capacity(r.capacity), extension: extension(r.expansion),
       minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel,r.bellows),
       canSmelt: Fire.burning(smith.fire,ore.minPower),
@@ -1941,7 +2120,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       power: power(r.power) * (100 + B.hammerStep * r.hammer) / 100 * (s.additive === 'charcoal' ? 1 + B.charcoalBonus / 100 : 1),
       bestHits: ore.bestHits, markChance: markChance(r.critChance),
       critBonus: bonus(r.critBonus),
-      critMult: 1 + bonus(r.critBonus), critTolerance: B.critTolerance / 100,
+      critMult: 1 + bonus(r.critBonus), critWidth: width, weakRange: weakRange(s.crit, width),
       feverUnlocked: !!r.fever, feverNeed: need(r.feverNeed), feverGain: gain(r.feverGain),
       feverDuration: duration(r.feverDuration), feverMult: 1 + bonus(r.critBonus),
       successMin: successMin(r.successRange), successMax: successMax(r.successRange),
@@ -1973,10 +2152,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const grade = ['S','A','B','C'].find(g => quality >= B['grade' + g]) || 'D';
     const prior = s.result;
     const basePrice = int(Math.round(s.forgeValue * statsFor(s).multiplier), B.priceFloor);
-    // Carry the compounded quench premium through every subsequent strike.
-    const price = prior ? int(Math.round(basePrice * (prior.price / prior.basePrice)), B.priceFloor) : basePrice;
+    // Reforging changes the base. Keep even fractional gains that did not pay a full gold yet.
+    const treatmentBonus = prior?.treatmentBonus ?? 0;
+    const price = treatmentPrice(basePrice, treatmentBonus);
     return { name: ore.blade, grade, quality, heat, rhythm, craft, price, basePrice,
       ore: s.ore, additive: s.additive, treatments: prior?.treatments || 0,
+      treatmentBonus, reheated: prior?.reheated ?? false,
       treatment: prior?.treatment || '', treatmentMult: prior?.treatmentMult || 1,
       length: s.length, strength: s.strength, hits: s.hits, criticals: s.criticals };
   }
@@ -1987,10 +2168,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const name = ['단검', '장검', '대검'].includes(raw.name) ? raw.name : oreFor(s).blade;
     const grade = ['S', 'A', 'B', 'C', 'D'].includes(raw.grade) ? raw.grade : 'D';
     const treatments = int(raw.treatments ?? (s.stage === 'treated' ? 1 : 0));
+    const basePrice = int(raw.basePrice || raw.price, 1);
+    // Legacy results retained only their rounded sale price. Convert it once.
+    const treatmentBonus = clamp(raw.treatmentBonus ?? (raw.price / basePrice - 1), 0, Number.MAX_SAFE_INTEGER);
+    const reheated = raw.reheated ?? (treatments > 0 && s.heat > 0 && s.stage !== 'quench');
     return {
       name, grade, quality: int(raw.quality, 0, 100), heat: int(raw.heat, 0, 100),
       rhythm: int(raw.rhythm, 0, 100), craft: int(raw.craft, 0, 100), price: int(raw.price, 1),
-      basePrice: int(raw.basePrice || raw.price, 1), ore: s.ore, additive: s.additive,
+      basePrice, treatmentBonus, reheated: reheated === true, ore: s.ore, additive: s.additive,
       treatments, treatment: treatments && ['normal', 'success', 'great'].includes(raw.treatment) ? raw.treatment : '',
       treatmentMult: treatments ? clamp(raw.treatmentMult, 1, Number.MAX_SAFE_INTEGER) : 1,
       length: int(raw.length, 1, 200), strength: s.strength, hits: s.hits, criticals: s.criticals
@@ -2134,8 +2319,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (['loaded','smelting','molten','carrying'].includes(id)) s.crucible.away = true;
     s.timer = clamp(raw.timer, 0, 1);
     s.heat = clamp(raw.heat, 0, 100);
-    // A saved dip from before entry temperature was recorded keeps its full bonus.
-    if (id === 'quench') s.quenchHeat = clamp(raw.quenchHeat ?? st.idealMin, 0, 100);
     if (old && id === 'heating') s.heat = Math.min(95, s.heat);
     s.heatScore = id === 'heating' ? temperature(s.heat, st) : int(raw.heatScore, 0, 100);
     s.hits = int(raw.hits);
@@ -2154,6 +2337,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (RESULTS.includes(id) || (raw.result && ['placed','forging'].includes(id))) {
       s.result = readResult(raw.result, s);
       if (!s.result && RESULTS.includes(id)) return Object.assign(s, blank());
+      if (id === 'quench') {
+        // Before ratios were saved, attempts were charged on exit. Migrate an
+        // in-progress bath once, without resetting its clock or charging twice.
+        const current = Number.isFinite(raw.quenchRatio);
+        s.result.treatments = int(s.result.treatments + (current ? 0 : 1), 1);
+        s.result.reheated = false;
+        const limit = heatLimit(s.result.treatments - 1);
+        s.quenchHeat = clamp(raw.quenchHeat ?? limit, 0, 100);
+        s.quenchRatio = current ? clamp(raw.quenchRatio, 0, 1) : clamp(s.quenchHeat / limit, 0, 1);
+      }
       if (id === 'finished' || id === 'fitting') {
         s.progress = 1;
         s.length = s.result.length;
@@ -2317,7 +2510,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         work.heat = (stage === 'smelting' ? work.timer : 1 - work.timer) * 100;
       } else if (stage === 'heating' || stage === 'reheating') {
         const st = statsFor(work, s);
-        work.heat += Fire.exposure(fire,dt,0,s.ranks) * st.heatingRate;
+        const added = Fire.exposure(fire,dt,0,s.ranks) * st.heatingRate;
+        if (stage === 'reheating' && work.result && added > 0) work.result.reheated = true;
+        work.heat += added;
         if (work.heat >= st.maxHeat - EPS) Object.assign(work, blank());
         else work.heatScore = temperature(work.heat, st);
       } else if (stage === 'quench') {
@@ -2542,7 +2737,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const timing = s.fresh ? 'first' : s.elapsed <= st.interval * B.perfectWindow + EPS ? 'perfect'
         : s.elapsed <= st.interval * B.goodWindow + EPS ? 'good' : 'late';
       const rhythm = { first: B.perfectRhythm, perfect: B.perfectRhythm, good: B.goodRhythm, late: B.lateRhythm }[timing];
-      const critical = hitMark && s.crit !== null && Math.abs(u - s.crit) <= st.critTolerance + EPS;
+      const critical = hitMark && hitsWeakSpot(st.weakRange, u);
       if (st.feverUnlocked && !s.fever) s.gauge += st.feverGain;
       const feverStarted = startFever();
       const gain = Math.max(1, Math.round(st.power * (B.heatGainBase + (1 - B.heatGainBase) * s.heatScore / 100)
@@ -2587,7 +2782,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function tank() {
       if (!s.tankOwned && s.stage !== 'quench') return blocked('냉각조가 필요합니다.');
       if (['forged','treated','blade'].includes(s.stage) && s.result) {
+        const ratio = heatRatio(s);
+        if (ratio <= B.quenchStart / 100 + Number.EPSILON || (s.result.treatments && !s.result.reheated)) {
+          return {ok:false, type:'coldQuench'};
+        }
+        // Snapshot against the old limit BEFORE recording this attempt.
         s.quenchHeat = s.heat;
+        s.quenchRatio = ratio;
+        s.result = { ...s.result, treatments: s.result.treatments + 1, reheated: false };
         s.stage = 'quench';
         s.heat = 100;
         return event('tank', '열처리 시작');
@@ -2598,20 +2800,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const isGreat = st.greatUnlocked && inside(st.greatMin, st.greatMax);
       const isSuccess = inside(st.successMin, st.successMax);
       const treatment = isGreat ? 'great' : isSuccess ? 'success' : 'normal';
-      const distance = Math.max(0, st.idealMin - s.quenchHeat, s.quenchHeat - st.idealMax);
-      const floor = B.coldEfficiency / 100;
-      const efficiency = Math.max(floor, 1 - (1-floor)*distance/st.idealMin);
+      const efficiency = clamp((s.quenchRatio * 100 - B.quenchStart) / (B.quenchFull - B.quenchStart), 0, 1);
       const best = isGreat ? st.greatMult : isSuccess ? st.successMult : 1;
-      const treatmentMult = 1 + (best-1)*efficiency;
+      const bonus = (best - 1) * efficiency * bonusWeight(s.result.treatments);
+      const treatmentBonus = s.result.treatmentBonus + bonus;
       const previous = s.result.price;
-      const price = treatmentMult === 1 ? previous :
-        Math.min(Number.MAX_SAFE_INTEGER, Math.max(previous + 1, Math.round(previous * treatmentMult)));
-      // Even a mistimed dip leaves the steel less tolerant of the next reheat.
-      s.result = { ...s.result, treatments: s.result.treatments + 1, treatment, treatmentMult, price };
+      const price = bonus ? treatmentPrice(s.result.basePrice, treatmentBonus) : previous;
+      const treatmentMult = price / previous;
+      s.result = { ...s.result, treatmentBonus, treatment, treatmentMult, price };
       s.stage = 'treated';
-      s.heat = s.quenchHeat = 0;
-      return { ...event('treat', isGreat ? '열처리 대성공!' : isSuccess ? '열처리 성공!' : '열처리 완료'),
-        treatment, treatmentMult, efficiency, price, result: s.result };
+      s.heat = s.quenchHeat = s.quenchRatio = 0;
+      return { ...event('treat', isGreat ? '열처리 대성공!' : isSuccess ? '열처리 성공!' : '열처리 실패'),
+        treatment, treatmentMult, efficiency, bonus, price, result: s.result };
     }
 
     function sell() {
@@ -2675,7 +2875,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       readWork, setWork, extractWork, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply };
   }
 
-  const api = { create, upgradeDefs };
+  const api = { create, upgradeDefs, heatLimit, heatRatio, hitsWeakSpot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.ForgeCore = api;
 })(typeof window === 'undefined' ? null : window);
@@ -2776,20 +2976,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       gain.linearRampToValueAtTime(fireLevel(value), now + (value ? 0.16 : 0.06));
     }
 
+    loop(buffer, rate, target) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = rate;
+      source.connect(target);
+      source.start(0, random(0, buffer.duration));
+      return source;
+    }
+
     startFire() {
       const ctx = this.ctx;
       this.fire = this.gain(fireLevel(this.heat), this.gain(B.fireVolume / 100, this.master));
-      const loop = (buffer, rate, target) => {
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        source.playbackRate.value = rate;
-        source.connect(target);
-        source.start(0, random(0, buffer.duration));
-      };
       // Staggering the loop lengths keeps the roar and sparks independent.
-      loop(this.noise, 0.73, this.filter('bandpass', 168, 0.78, this.gain(0.23, this.fire)));
-      loop(this.noise, 1.06, this.filter('bandpass', 740, 0.9, this.gain(0.037, this.fire)));
+      this.loop(this.noise, 0.73, this.filter('bandpass', 168, 0.78, this.gain(0.23, this.fire)));
+      this.loop(this.noise, 1.06, this.filter('bandpass', 740, 0.9, this.gain(0.037, this.fire)));
 
       const sparks = ctx.createBuffer(1, 324000, 24000);
       const samples = sparks.getChannelData(0);
@@ -2803,7 +3005,49 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
       }
-      loop(sparks, 1, this.filter('lowpass', 4200, 0.6, this.fire));
+      this.loop(sparks, 1, this.filter('lowpass', 4200, 0.6, this.fire));
+    }
+
+    // Short, rising resonances of individual bubbles under the steam hiss.
+    bubbleBuffer() {
+      const rate = 24000;
+      const buffer = this.ctx.createBuffer(1, rate * 3, rate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length - 960; i += Math.floor(random(90, 660))) {
+        const hz = random(235, 860);
+        const gain = random(0.1, 0.42);
+        for (let j = 0; j < 960; j++) {
+          const t = j / rate;
+          samples[i + j] += gain * Math.sin(2 * Math.PI * hz * t * (1 + 8 * t)) * Math.exp(-160 * t);
+        }
+      }
+      return buffer;
+    }
+
+    // Drive the water from the live job, not a timer or the success windows.
+    setQuench(entryRatio, remaining) {
+      if (!this.ctx || this.disabled) return;
+      const heat = this.muted || document.hidden ? 0 : unit(entryRatio) * unit(remaining);
+      if (!this.water) {
+        if (!heat) return;
+        this.bubbles ??= this.bubbleBuffer();
+        const steam = this.gain(0, this.fx);
+        const boil = this.gain(0, this.fx);
+        const hiss = this.loop(this.noise, 1, this.filter('bandpass', 3400, 0.72, steam));
+        const pops = this.loop(this.bubbles, 1, boil);
+        this.water = {steam, boil, hiss, pops};
+      }
+      const {steam, boil, hiss, pops} = this.water;
+      const now = this.ctx.currentTime;
+      // The deeper bubbling recedes faster, leaving a thin, fading hiss.
+      steam.gain.setTargetAtTime(0.24 * heat, now, 0.016);
+      boil.gain.setTargetAtTime(0.46 * heat ** 1.6, now, 0.016);
+      pops.playbackRate.setTargetAtTime(0.58 + 0.62 * heat, now, 0.03);
+      if (!heat) {
+        hiss.stop(now + 0.12);
+        pops.stop(now + 0.12);
+        this.water = null;
+      }
     }
 
     // Each transient owns its envelope and finite source, even during rapid strikes.
@@ -2927,17 +3171,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             this.burst(at, hz * 4, 0.1, 0.18, 0.015);
           }
           break;
-        case 'tank':
-          this.burst(t, 390, 0.42, 0.35, 0.05);
-          this.tone(t, 365, 0.09, 0.173, 87);
-          this.burst(t + 0.05, 4180, 0.19, 1.5, 0.09);
-          this.burst(t + 0.13, 1740, 0.26, 2.4, 0.19);
+        case 'treat': {
+          const bonus = Math.max(0, Number(options.bonus) || 0);
+          const sustain = 0.22 + 1.6 * (1 - 1 / (1 + bonus));
+          this.burst(t, 2560, 0.08, 0.13, 0.01);
+          this.tone(t, 824, 0.108, sustain);
+          this.tone(t, 829, 0.042, sustain * 0.89);
+          this.tone(t, 2168, 0.051, sustain * 0.64);
+          this.tone(t, 3550, 0.028, sustain * 0.36);
           break;
-        case 'treat':
-          this.burst(t, 2560, 0.08, 0.46, 0.047);
-          this.tone(t, 528, 0.076, 0.136, 965);
-          this.chime(t + 0.041, [659.25, 987.77, 1318.51], 0.078);
-          break;
+        }
         case 'critical': {
           // Keep the three-note cue in tune as its upper harmonics fade.
           const {brightness, sustain} = resonance(options.dullness);
@@ -3158,6 +3401,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     p('gold', 'M32 19L43 32L32 45L21 32ZM28 3H36L32 17ZM28 61H36L32 47ZM3 28V36L17 32ZM61 28V36L47 32Z', 2.4) +
     p('#df4b19', 'M32 24L39 32L32 40L25 32Z') +
     star(32, 32, 6, '#fffed7') + star(15, 15, 5);
+  const critRange =
+    p('steel','M3 36 14 29H55V43H14Z',2.5)+p('#526b94','M5 36H55V42H15Z')+
+    p('gold','M19 27H43V45H19Z',2)+p('ember','M22 30H40V42H22Z')+
+    p('gold','M4 18 15 10V15H27V21H15V26ZM60 18 49 10V15H37V21H49V26Z',2)+
+    star(31,36,8)+star(44,48,4);
+  const feverSpeed =
+    group('translate(0 -1) scale(.9)',fire)+
+    p('gold','M17 23H29L41 38 29 53H17L29 38ZM35 23H47L59 38 47 53H35L47 38Z',2.6)+
+    line('#fff7cf',2.5,'M22 25H28L38 38M40 25H46L56 38');
   const mold =
     p('dark', 'M3 32L43 20L61 27V43L22 57L3 48Z', 3) +
     p('steel', 'M3 32L43 20L61 27L22 41Z', 2) +
@@ -3318,7 +3570,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     logo: group('translate(11 .5) scale(.66)', fire) + anvil(true) + star(9, 20, 4) + star(54, 12, 5),
     gold, upgrade, iron, hammer, anvil: group('translate(-1 -14) scale(1.04 1.16)', anvil(false)) + star(14, 14, 7),
     furnace, insulation, fireBonus, fuelSaving,
-    power, tempo, fever: fire, sword: blade('sword'), short: blade('short'), great: blade('great'),
+    power, tempo, critRange, feverSpeed, fever: fire, sword: blade('sword'), short: blade('short'), great: blade('great'),
   };
   let counter = 0;
   window.forgeIcon = function (name) {
@@ -4342,7 +4594,7 @@ window.buildDelivery=function(w,world){
 (function(T){
 'use strict';
 window.forgeLooseMaterials=function(w,stock,delivery) {
-  const {basket,basketDistance,basketPoint}=ForgeMaterials;
+  const {basket,basketDistance,basketPoint,height}=ForgeMaterials;
   const zones={stock,delivery};
   const models=new Map(), pool=new Map();
   const inverse=new T.Matrix4();
@@ -4358,6 +4610,24 @@ window.forgeLooseMaterials=function(w,stock,delivery) {
   for (const zone of Object.values(zones)) {
     zone.root=w.group(zone===stock?w.moving.stock:w.scene);
     zone.matrix.decompose(zone.root.position,zone.root.quaternion,zone.root.scale);
+  }
+  // The irregular rock's lowest facet changes with roll. Match it to the
+  // tray floor without disturbing the local contact coordinates.
+  function roll(model,item){
+    const mesh=model.mesh;
+    const rx=item.rx||0,ry=item.yaw||0,rz=item.rz||0;
+    if(model.bottom===undefined||rx!==mesh.rotation.x||ry!==mesh.rotation.y||rz!==mesh.rotation.z){
+      mesh.rotation.set(rx,ry,rz,'XZY');
+      mesh.updateMatrix();
+      const m=mesh.matrix.elements,v=mesh.geometry.attributes.position.array;
+      let bottom=0;
+      for(let i=0;i<v.length;i+=3)bottom=Math.min(bottom,m[1]*v[i]+m[5]*v[i+1]+m[9]*v[i+2]);
+      model.bottom=bottom;
+    }
+    const h=height(item.id),ground=Math.max(0,1-(item.y-h)*6);
+    mesh.position.y=item.y-(model.bottom+h)*ground;
+    model.shade.visible=ground>0;
+    model.shade.material.opacity=.65*ground;
   }
   function update(s){
     heldId=s.stage==='fuel'?s.fuelId:s.stage==='additive'?s.additive:s.ore;
@@ -4377,18 +4647,15 @@ window.forgeLooseMaterials=function(w,stock,delivery) {
         if(!model) {
           const root=w.group(zone.root), mesh=forgeChunk(w,root,item.id);
           const shade=w.shadow(root,0,.005,0,.62,.54,.65);
-          mesh.geometry.computeBoundingBox();
           model={root,mesh,shade,id:item.id};
         }
         models.set(item.uid,model);
       }
-      const {root,mesh,shade}=model;
+      const {root}=model;
       model.item=item;
       if(root.parent!==zone.root)zone.root.add(root);
       root.position.set(item.x,0,item.z);
-      mesh.rotation.y=item.id==='wood'?0:item.uid*2.39996;
-      mesh.position.y=Math.max(-mesh.geometry.boundingBox.min.y,item.y);
-      shade.visible=item.y<.25;
+      roll(model,item);
     }
   }
   function aim(ray,nearStock,nearDelivery){
@@ -5196,6 +5463,7 @@ window.buildStations = function buildStations(w, world) {
       ring(tank,y+.122,1.179,.949,.036,steel);
     }
     const water = group(w.moving.tank,-6.55,2.1,6.45);
+    water.name='quenchWater';
     cyl(water,0,-.032,0,.967,.967,.064,flat(0x167da8),n);
     cyl(water,0,.003,0,.884,.884,.005,flat(0x24b3cb),n);
     const arcs = group(water);
@@ -5206,35 +5474,87 @@ window.buildStations = function buildStations(w, world) {
       arc.position.y=.012;
     }
     batch(arcs);
+    for (const arc of arcs.children) {
+      arc.material.transparent=true;
+      arc.material.depthWrite=false;
+      arc.raycast=()=>{};
+    }
     const lamp = light(w.moving.tank,-6.55,2.55,6.45,0x35d9ff,0,4.3);
+    const plume=group(water);
+    plume.name='quenchSteam';
     const steam = Array.from({length:12},(_,i)=>{
-      const puff=glow(water,0,0,0,1,0xe3faff,0);
+      const puff=glow(plume,0,0,0,1,0xe3faff,0);
       puff.material.blending=T.NormalBlending;
+      puff.raycast=()=>{};
       return {puff,offset:i/12,angle:rand()*tau,radius:.126+.456*rand()};
     });
     const halo = mesh(water,new T.PlaneGeometry(2.16,2.16),new T.MeshBasicMaterial({
       map:steam[0].puff.material.map, color:0x48dcff, transparent:true, depthWrite:false, blending:T.AdditiveBlending
     }),0,.036,0);
     halo.rotation.x=-Math.PI/2;
-    let lastHeat=0;
-    return function quench(time,s,age,work) {
+    halo.raycast=()=>{};
+
+    // Each bubble rises through the water, breaks and leaves an expanding ring.
+    // Stagger their phases independently of the player's timing windows.
+    const sites=Array.from({length:44},(_,i)=>{
+      const a=i*2.4, r=.115+.55*Math.sqrt(i*37%83/83);
+      return {x:r*Math.cos(a),z:r*Math.sin(a),size:.037+.033*(i*17%43)/43,
+        phase:i*.618, speed:1.42+.43*Math.sin(i*1.7)};
+    });
+    function particles(name,geometry,options){
+      const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,...options});
+      const m=new T.InstancedMesh(geometry,mat,sites.length);
+      m.name=name;
+      m.frustumCulled=false;
+      m.raycast=()=>{};
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      water.add(m);
+      return m;
+    }
+    const bubbles=particles('quenchBubbles',new T.SphereGeometry(1,10,6),{color:0xbeffff});
+    const rings=particles('quenchRings',new T.RingGeometry(.89,1,18).rotateX(-Math.PI/2),
+      {blending:T.AdditiveBlending});
+    const transform=new T.Matrix4(), glint=new T.Color();
+    function simmer(time,heat){
+      const density=heat*sites.length;
+      bubbles.count=rings.count=Math.ceil(density);
+      bubbles.visible=rings.visible=heat>0;
+      bubbles.material.opacity=.86*heat;
+      rings.material.opacity=.78*heat;
+      if(!heat)return;
+      for(let i=0;i<bubbles.count;i++){
+        const {x,z,size,phase,speed}=sites[i], f=(time*speed+phase)%1;
+        // Let the outermost active bubble shrink out rather than pop off at a threshold.
+        const r=size*clamp(density-i);
+        const rise=clamp(f/.64), spread=clamp((f-.49)/.51);
+        const radius=r*Math.sqrt(4*rise*(1-rise));
+        bubbles.setMatrixAt(i,transform.makeScale(radius,radius*.83,radius)
+          .setPosition(x,.012+(rise-.45)*r,z));
+        const wave=r*(.64+1.71*spread);
+        rings.setMatrixAt(i,transform.makeScale(wave,1,wave).setPosition(x,.029,z));
+        rings.setColorAt(i,glint.setScalar(4*spread*(1-spread)));
+      }
+      bubbles.instanceMatrix.needsUpdate=rings.instanceMatrix.needsUpdate=true;
+      rings.instanceColor.needsUpdate=true;
+    }
+    return function quench(time,work) {
       water.visible=w.layout.present('tank');
       lamp.intensity=water.visible ? 2.65+.37*Math.sin(time*3.419) : 0;
-      if (!water.visible) { lastHeat=0; return; }
-      // During a dip, heat is a countdown. Steam depends on the real entry heat.
-      if (work) lastHeat=clamp((work.quenchHeat??0)*work.heat/10000);
-      else if (s.stage!=='treated') lastHeat=0;
-      const heat=work ? lastHeat : lastHeat*.3*clamp(1-age);
+      // The entry ratio belongs to the previous heat limit. Only the water's
+      // countdown attenuates it, even when a saved dip resumes mid-quench.
+      const remaining=water.visible&&work?.stage==='quench'?clamp(work.heat/100):0;
+      const heat=remaining*clamp(work?.quenchRatio??0);
+      simmer(time,heat);
       arcs.rotation.y=time*.32;
       halo.material.opacity=.54+Math.sin(time*2.031)*.091+heat*.39;
+      plume.visible=heat>0;
+      const height=1.8-1.52*Math.exp(-6*(1-remaining)*ForgeBalance.values.quenchTime);
       for (const {puff,offset,angle,radius} of steam) {
-        puff.visible=heat>0;
-        if (!puff.visible) continue;
         const f=(time*1.168+offset)%1;
-        const h=radius+f*.31;
-        puff.position.set(Math.sin(angle)*h,.11+f*1.79,Math.cos(angle)*h);
-        puff.scale.setScalar(.41+f*1.39);
-        puff.material.opacity=heat*(1-f)*.53;
+        const h=radius+f*.31, a=angle+.28*Math.sin(time*2+angle);
+        puff.position.set(Math.sin(a)*h,.08+f*height,Math.cos(a)*h);
+        puff.scale.setScalar((.41+f*1.39)*(.63+.48*heat));
+        puff.material.opacity=heat*(1-f)*clamp(.18+f*6)*1.14;
       }
     };
   }
@@ -5254,7 +5574,7 @@ window.buildStations = function buildStations(w, world) {
       pour(time,mold,work,colors?colors(work.ore,work):color,mold===latest);
     }
     trade(time,player);
-    quench(time,s,age,jobs.tank);
+    quench(time,jobs.tank);
   }
   updateStations.merchant=merchant;
   return updateStations;
@@ -5403,7 +5723,8 @@ if(root)root.ForgeWalk=api;
 (function(root){
   'use strict';
   const B=(root?root.ForgeBalance:require('./balance.js')).values;
-  const {basket}=root?root.ForgeMaterials:require('./materials.js');
+  const Materials=root?root.ForgeMaterials:require('./materials.js');
+  const {basket}=Materials;
   const Layout=root?root.ForgeLayout:require('./layout.js');
   const original=Layout.create();
   const {cabinet}=Layout;
@@ -5411,10 +5732,11 @@ if(root)root.ForgeWalk=api;
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const inside=(x,z,layout)=>x>=-7.6&&x<=7.6&&z>=-3.48&&z<=9.6+layout.extension;
-  // Only resting drops on the recessed floor may become stock. Undo both
+  // A settled drop can sit on the recessed floor or atop other stock. Undo both
   // furniture placement and the original rotation of the iron bin.
   function insideBasket(body,layout=original){
-    if(!body?.rest||!layout.present('stock')||!(Math.abs(body.y-basket.y-HALF)<1e-6))return null;
+    if(!body?.rest||!layout.present('stock'))return null;
+    if(Math.abs(body.y-basket.y-HALF)>1e-6&&!(body.stacked&&body.y>basket.y+HALF))return null;
     const p=layout.base('stock',body.x,body.z);
     return Layout.trayPoint(p.x,p.z,HALF);
   }
@@ -5470,6 +5792,15 @@ if(root)root.ForgeWalk=api;
     }
     return b;
   }
+  function damp(b,dt){
+    const friction=Math.exp(-B.friction*dt);
+    b.vx*=friction;b.vz*=friction;b.omega*=friction;
+    b.roll*=Math.exp(-22*dt);
+    if(Math.hypot(b.vx,b.vz)<.05&&Math.abs(b.roll)<.02){
+      b.rest=true;
+      b.vx=b.vy=b.vz=b.omega=b.roll=0;
+    }
+  }
   function step(b,dt,layout){
     const x=b.x+b.vx*dt,z=b.z+b.vz*dt;
     if(surface(x,b.z,layout)+HALF<=b.y)b.x=x;
@@ -5482,20 +5813,15 @@ if(root)root.ForgeWalk=api;
     b.roll=angle(b.roll+b.omega*dt);
     if(b.y>CEILING){b.y=CEILING;b.vy=-Math.abs(b.vy)*B.ceilingBounce;}
     const bottom=surface(b.x,b.z,layout)+HALF;
-    if(b.y>bottom)return;
+    if(b.y>bottom)return bottom;
     b.y=bottom;
     if(b.vy< -1.65) {
       b.vy*=-B.bounce;b.vx*=B.slide;b.vz*=B.slide;b.omega*=-.4;
-      return;
+      return bottom;
     }
     b.vy=0;
-    const friction=Math.exp(-B.friction*dt);
-    b.vx*=friction;b.vz*=friction;b.omega*=friction;
-    b.roll*=Math.exp(-22*dt);
-    if(Math.hypot(b.vx,b.vz)<.05&&Math.abs(b.roll)<.02){
-      b.rest=true;
-      b.vx=b.vy=b.vz=b.omega=b.roll=0;
-    }
+    damp(b,dt);
+    return bottom;
   }
   function tick(b,dt,layout=original){
     if(!b||!Number.isFinite(dt)||dt<=0)return;
@@ -5509,6 +5835,182 @@ if(root)root.ForgeWalk=api;
     // Bound per-step travel to prevent fast throws tunnelling through a table.
     const span=Math.min(dt,5),count=Math.ceil(span*Math.max(120,Math.hypot(b.vx,b.vz)/.15));
     for(let i=0;i<count&&!b.rest;i++)step(b,span/count,layout);
+  }
+
+  // Keep the original launch/ground reference at bottom + HALF. The shapes used
+  // between items have their own half-heights and a horizontal capsule axis.
+  function shape(b,w){
+    let radius=.23,height=.215,left=0,right=0,flat=0,mass=1;
+    if(b.kind==='hammer'){
+      radius=.24;height=.22;right=1.05;flat=.18;mass=3;
+    }else if(['emptyPot','loaded','carrying'].includes(w?.stage)){
+      radius=.40;height=.2;flat=.3;mass=3;
+    }else if(['ingot','hot','forged','blade','treated','finished'].includes(w?.stage)){
+      radius=w.result?.12:.19;
+      height=w.result?.07:.13;
+      flat=radius*.8;mass=2;
+      const half=(1.61+2.39*(w.progress||0))*(w.result?.59:.76)/2;
+      left=radius-half;right=half-radius+(w.stage==='finished'?.61:0);
+    }else if(w?.fuelId==='wood'){
+      left=-.14;right=.14;radius=.15;height=.115;
+    }
+    return {b,radius,height,flat,inv:1/mass,left,right,reach:Math.max(-left,right)+radius,
+      bottom:0,supported:false,wasRest:b.rest};
+  }
+
+  // Stock pieces are simulated in tray coordinates. Sample them in the room's
+  // frame for this step, returning the impact to the local solver only once.
+  function pileContacts(state,layout){
+    const yaw=basket.yaw+layout.angle('stock'),pose=layout.pose('stock');
+    const contacts=[];
+    for(const p of state.materials){
+      const bin=p.zone==='stock';
+      if(bin&&!layout.present('stock'))continue;
+      const c=bin?Math.cos(yaw):1,s=bin?Math.sin(yaw):0;
+      const radius=Materials.radius(p.id),height=Materials.height(p.id),length=Materials.shaft(p.id);
+      const b={x:(bin?pose.x:6.94)+p.x*c+p.z*s,z:(bin?pose.z:-3.78)-p.x*s+p.z*c,
+        y:(bin?basket.y:2.07)+p.y-height+HALF,yaw:(bin?yaw:0)+(p.yaw||0),
+        vx:0,vy:0,vz:0,rest:true};
+      contacts.push({b,radius,height,left:-length,right:length,inv:0,reach:radius+length,
+        flat:0,p,c,s,state});
+    }
+    return contacts;
+  }
+
+  function move(row,x,y,z,layout){
+    const b=row.b;
+    b.y=Math.min(CEILING,b.y+y);
+    const next=surface(b.x+x,b.z+z,layout)+HALF;
+    if(next<=Math.max(b.y,row.bottom)+1e-6){
+      b.x+=x;b.z+=z;row.bottom=next;
+    }
+    b.y=Math.max(row.bottom,b.y);
+  }
+  // Closest points of the two horizontal axes. Finite segment bounds keep
+  // the grip and tip in play without giving a long blade a huge round hitbox.
+  function collide(a,d,layout){
+    const b=a.b,e=d.b;
+    let x=e.x-b.x,z=e.z-b.z;
+    const span=a.radius+d.radius,h=a.height+d.height,y=e.y-b.y+d.height-a.height;
+    if(Math.abs(y)>h+.0001||Math.abs(z)>a.reach+d.reach)return;
+    if(a.right!==a.left||d.right!==d.left){
+      const ax=Math.cos(b.yaw),az=-Math.sin(b.yaw),dx=Math.cos(e.yaw),dz=-Math.sin(e.yaw);
+      const dot=ax*dx+az*dz,u=ax*x+az*z,v=dx*x+dz*z;
+      let t=clamp((u-dot*v)/Math.max(1e-10,1-dot*dot),a.left,a.right);
+      const k=clamp(t*dot-v,d.left,d.right);
+      t=clamp(u+dot*k,a.left,a.right);
+      x+=k*dx-t*ax;z+=k*dz-t*az;
+    }
+    const dist=Math.hypot(x,z);
+    if(dist>=span)return;
+    // The middle of a flat tool can support another piece. Round minerals
+    // slide sideways on their neighbours instead of forming a vertical column.
+    const flat=a.flat+d.flat,run=span-flat;
+    const side=Math.max(0,dist-flat)/run,up=y/h;
+    const len=Math.hypot(side,up);
+    if(len>1.0002)return;
+    let nx=0,ny=0,nz=0,depth=0;
+    if(len<.00001||Math.abs(up)<.45&&dist<flat){
+      nx=dist?x/dist:.8;nz=dist?z/dist:.6;
+      depth=span-dist;
+    }else{
+      const lateral=dist?side/run/dist:0;
+      nx=x*lateral;nz=z*lateral;ny=up/h;
+      const normal=Math.hypot(nx,ny,nz);
+      depth=(1-len)*len/normal;
+      nx/=normal;ny/=normal;nz/=normal;
+      // A rounded rock dropped dead centre is an unstable equilibrium.
+      if(!flat&&dist<.002){nx=.075;nz=.05;}
+    }
+    if(ny<-.52)a.supported=true;
+    if(ny>.52)d.supported=true;
+    if(depth<=.000001&&b.rest&&e.rest)return;
+    const speed=(e.vx-b.vx)*nx+(e.vy-b.vy)*ny+(e.vz-b.vz)*nz;
+    // Do not push the lower piece through its own support. Transferring
+    // downward velocity repeatedly would keep a stack of bars awake forever.
+    const ai=ny>.7&&d.inv&&(b.rest||a.supported&&Math.abs(b.vy)<.08)?0:a.inv;
+    const di=ny<-.7&&(e.rest||d.supported&&Math.abs(e.vy)<.08)?0:d.inv;
+    const total=ai+di;
+    if(depth>1e-6){
+      const gap=Math.min(depth,.25)/total;
+      if(ai)move(a,-nx*gap*ai,-ny*gap*ai,-nz*gap*ai,layout);
+      if(di)move(d,nx*gap*di,ny*gap*di,nz*gap*di,layout);
+    }
+    if(speed>=0)return;
+    const impulse=-speed*(speed<-1.65?1+B.bounce:1)/total;
+    function push(o,amount){
+      const body=o.b;
+      if(body.rest&&Math.abs(amount)<.04)return;
+      body.rest=false;
+      body.vx=clamp(body.vx+nx*amount,-60,60);
+      body.vy=clamp(body.vy+ny*amount,-72,72);
+      body.vz=clamp(body.vz+nz*amount,-60,60);
+      body.omega=clamp(body.omega+(nz-nx)*amount,-60,60);
+    }
+    if(ai)push(a,-impulse*ai);
+    if(di)push(d,impulse*di);
+    else if(d.p&&speed<-1&&!d.hit){
+      const {p,c,s}=d;
+      const strength=Math.min(1.7,impulse*.19);
+      d.hit=true;
+      Materials.wake(d.state,p.zone);
+      p.vx+=(nx*c-nz*s)*strength;
+      p.vz+=(nx*s+nz*c)*strength;
+      p.vy+=Math.max(0,ny)*strength;
+    }
+  }
+
+  // All loose objects share the same substeps. Fixed work in a station never
+  // appears in drops and therefore cannot get knocked out of the station.
+  function tickAll(drops,jobs,state,dt,layout=original){
+    if(!(dt>0&&Number.isFinite(dt)))return false;
+    const rows=Object.keys(drops).map(id=>shape(drops[id],jobs[id]));
+    if(!rows.length)return false;
+    const piles=state?.materials?.length?pileContacts(state,layout):[];
+    for(const row of rows){
+      const b=row.b;
+      b.z=Math.min(b.z,9.6+layout.extension);
+      row.bottom=floor(b,layout)+HALF;
+      b.y=Math.max(b.y,row.bottom);
+      if(!b.stacked&&b.y>row.bottom)b.rest=false;
+    }
+    let left=Math.min(dt,5);
+    while(left>1e-10){
+      let speed=0;
+      for(const {b} of rows)if(!b.rest)speed=Math.max(speed,Math.hypot(b.vx,b.vy,b.vz));
+      const stepTime=Math.min(left,1/120,.085/Math.max(1,speed));
+      left-=stepTime;
+      for(const row of rows){
+        row.supported=false;
+        if(!row.b.rest)row.bottom=step(row.b,stepTime,layout);
+      }
+      rows.sort((a,d)=>a.b.x-a.reach-(d.b.x-d.reach));
+      for(let i=0;i<rows.length;i++){
+        const a=rows[i];
+        for(let j=i+1;j<rows.length;j++){
+          const d=rows[j];
+          if(d.b.x-d.reach>a.b.x+a.reach)break;
+          collide(a,d,layout);
+        }
+        for(const d of piles)if(Math.abs(d.b.x-a.b.x)<a.reach+d.reach)collide(a,d,layout);
+      }
+      let active=false;
+      for(const row of rows){
+        const b=row.b;
+        if(b.y>row.bottom+.00001){
+          if(!row.supported)b.rest=false;
+          else if(!b.rest&&Math.abs(b.vy)<.08){
+            b.vy=0;
+            damp(b,stepTime);
+          }
+        }
+        if(row.supported&&b.rest&&b.y>row.bottom+.00001)b.stacked=true;
+        else delete b.stacked;
+        if(!b.rest)active=true;
+      }
+      if(!active)break;
+    }
+    return rows.some(o=>o.wasRest!==o.b.rest);
   }
   function restore(raw,kind,layout=original){
     if(!raw||typeof kind!=='string'||raw.kind!==kind||typeof raw.rest!=='boolean')return null;
@@ -5528,12 +6030,13 @@ if(root)root.ForgeWalk=api;
       b.y=bottom;
     }
     if(b.rest){
-      b.y=bottom;
+      if(raw.stacked===true&&b.y>bottom)b.stacked=true;
+      else b.y=bottom;
       b.vx=b.vy=b.vz=b.omega=b.roll=0;
     }
     return b;
   }
-  const api={launch,tick,restore,insideBasket};
+  const api={launch,tick,tickAll,restore,insideBasket};
   if(typeof module!=='undefined')module.exports=api;
   if(root)root.ForgePhysics=api;
 })(typeof window==='undefined'?null:window);
@@ -5786,7 +6289,12 @@ if(root)root.ForgeWalk=api;
       const w=jobs[id];
       if(!body.rest||!w||!['ore','fuel','additive'].includes(w.stage))return false;
       const at=physics.insideBasket(body,layout);
-      if(!at||!Materials.put(s,'stock',w.rawTypes[0],at.x,at.z,w.rawId||undefined))return false;
+      if(!at)return false;
+      const material=w.rawTypes[0];
+      // Carry the landing height across the handoff from world to bin coordinates.
+      const y=Math.max(0,body.y-Materials.basket.y-.2)+Materials.height(material);
+      const yaw=body.yaw-layout.angle('stock')-Materials.basket.yaw;
+      if(!Materials.put(s,'stock',material,at.x,at.z,w.rawId||undefined,{y,yaw,roll:body.roll}))return false;
       delete jobs[id];delete drops[id];
       return true;
     }
@@ -5963,11 +6471,9 @@ if(root)root.ForgeWalk=api;
         if(w.stage==='idle'){delete jobs[id];game.ensureSupply();}
         if(stage!==w.stage||hot&&!w.heat)changed=true;
       }
-      for(const [id,body] of Object.entries(drops)){
-        const rest=body.rest;
-        physics.tick(body,dt,layout);
-        if(settleInBasket(id,body)||rest!==body.rest)changed=true;
-      }
+      if(Materials.tick(s,dt,layout.present('stock')||layout.carrying==='stock'))changed=true;
+      if(physics.tickAll(drops,jobs,s,dt,layout))changed=true;
+      for(const [id,body] of Object.entries(drops))if(settleInBasket(id,body))changed=true;
       return update('',dt,player)||changed;
     }
     function save(){
@@ -5992,6 +6498,137 @@ if(root)root.ForgeWalk=api;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 const red=new T.Color(0xe21d07),amber=new T.Color(0xff8d14),white=new T.Color(0xfff8bd);
+// UVs run along the blade and across its tapered faces. A new pass leaves a
+// smooth band beside the previous one, even if the blade is reshaped later.
+const finishes=new Map();
+function finish(layers){
+  if(!layers)return null;
+  const n=Math.min(5,layers);
+  if(finishes.has(n))return finishes.get(n);
+  const width=256,height=128,pixels=new Uint8Array(width*height*4);
+  for(let x=0;x<width;x++){
+    const u=x/width*Math.PI*2;
+    const wave=.127*Math.sin(u*3)+.062*Math.sin(u*5+.6)+.023*Math.sin(u*8);
+    for(let y=0;y<height;y++){
+      const v=Math.abs((y+.5)*2/height-1);
+      let band=0;
+      for(let j=0;j<n;j++){
+        const d=v-(.713-.146*j+wave+.026*Math.cos(u*4+j));
+        band=Math.max(band,Math.exp(-d*d/.005));
+      }
+      const i=(y*width+x)*4;
+      pixels[i]=255-226*band;pixels[i+1]=255-186*band;pixels[i+2]=255-96*band;pixels[i+3]=255;
+    }
+  }
+  const tex=new T.DataTexture(pixels,width,height);
+  tex.generateMipmaps=true;
+  tex.minFilter=T.LinearMipmapLinearFilter;
+  tex.magFilter=T.LinearFilter;
+  tex.anisotropy=4;
+  tex.needsUpdate=true;
+  finishes.set(n,tex);
+  return tex;
+}
+
+// Soft refraction-like ribbons at the hot surface. One transparent mesh,
+// shared by all the eddies on this blade, outside all picking/shadow passes.
+function heatHaze(parent){
+  const count=6,steps=10,geo=new T.BufferGeometry(),colors=[],indices=[];
+  const points=new T.BufferAttribute(new Float32Array(count*(steps+1)*9),3);
+  points.setUsage(T.DynamicDrawUsage);
+  for(let i=0;i<count;i++)for(let j=0;j<=steps;j++){
+    const a=Math.sin(Math.PI*j/steps),k=colors.length/4;
+    colors.push(.12,.06,.03,0, 1,.89,.68,a, .1,.05,.03,0);
+    if(j<steps)indices.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4);
+  }
+  geo.setIndex(indices);
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));
+  geo.setAttribute('position',points);
+  const air=new T.Mesh(geo,new T.MeshBasicMaterial({transparent:true,vertexColors:true,
+    depthWrite:false,side:T.DoubleSide}));
+  air.name='bladeHaze';
+  air.raycast=()=>{};
+  air.frustumCulled=false;
+  parent.add(air);
+  return function(length,held,ratio,time){
+    air.visible=ratio>0;
+    if(!air.visible)return;
+    air.material.opacity=.36*ratio*ratio;
+    air.rotation.x=held?-Math.PI/2:0;
+    let k=0;
+    for(let i=0;i<count;i++){
+      const phase=i*4.17-time*(2.6+.27*i);
+      for(let j=0;j<=steps;j++){
+        const f=j/steps;
+        const x=((i+.5)/count-.5)*length+ratio*(.05+.09*f)*Math.sin(f*6+phase);
+        const y=(held?.17:.09)+f*ratio*(.63+.13*Math.sin(phase*.65));
+        for(let side=-1;side<=1;side++)points.setXYZ(k++,x+side*(.035+.055*f),y,.134);
+      }
+    }
+    points.needsUpdate=true;
+  };
+}
+
+// Clip the *same triangles* hit by the hammer to a longitudinal interval.
+// Shared edges are interior unless one of their faces turns away from the eye.
+// Build the adjacency only when the band or blade shape changes.
+function weakBand(surface,lo,hi){
+  const edges=new Map(),vertices=new Map();
+  function clip(poly,x,sign){
+    const out=[];
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length];
+      if((a.x-x)*sign>=0)out.push(a);
+      if((a.x-x)*(b.x-x)<0)out.push(a.clone().lerp(b,(x-a.x)/(b.x-a.x)));
+    }
+    return out;
+  }
+  function id(v){
+    // Opposite traversals of a clipped edge differ only by roundoff.
+    const key=[v.x,v.y,v.z].map(n=>Math.round(n*1e7)).join(',');
+    if(!vertices.has(key))vertices.set(key,{id:vertices.size,v});
+    return vertices.get(key);
+  }
+  for(const mesh of surface){
+    const xyz=mesh.geometry.attributes.position;
+    for(let i=0;i<xyz.count;i+=3){
+      const tri=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(xyz,i+j));
+      const cut=clip(clip(tri,lo,1),hi,-1);
+      if(cut.length<3)continue;
+      // Faces are double sided. Orient both end caps and bevels outward.
+      const plane=new T.Plane().setFromCoplanarPoints(...tri);
+      const axis=new T.Vector3((tri[0].x+tri[1].x+tri[2].x)/3,0,0);
+      if(tri.every(p=>p.x===axis.x))axis.x=0;
+      if(plane.distanceToPoint(axis)>0){plane.negate();cut.reverse();}
+      const loop=cut.map(id);
+      for(let j=0;j<loop.length;j++){
+        const a=loop[j],b=loop[(j+1)%loop.length];
+        if(a===b)continue;
+        const key=Math.min(a.id,b.id)+':'+Math.max(a.id,b.id);
+        if(edges.has(key))edges.get(key).other=plane;
+        else edges.set(key,{a:a.v,b:b.v,plane});
+      }
+    }
+  }
+  return function contour(eye){
+    const next=new Map();
+    for(const {a,b,plane,other} of edges.values()){
+      const near=plane.distanceToPoint(eye)>0;
+      const far=!!other&&other.distanceToPoint(eye)>0;
+      if(near!==far)next.set(near?a:b,near?b:a);
+    }
+    const points=[];
+    let v=next.keys().next().value;
+    while(next.has(v)){
+      points.push(v);
+      const to=next.get(v);
+      next.delete(v);
+      v=to;
+    }
+    return points;
+  };
+}
+
 window.forgeBlade=function(w){
   const {scene,box,group,mesh,cyl,bar,glow,prism,batch}=w;
   // Each hit lengthens the taper, creates a ridge and narrows the edge.
@@ -5999,6 +6636,13 @@ window.forgeBlade=function(w){
   const mats=[0x9eacbd,0xd3eafd,0x7792af,0xe1f7ff].map(color=>new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.31,metalness:.14}));
   const baseColors=mats.map(m=>m.color.clone());
   const surface=mats.map(m=>mesh(core,new T.BufferGeometry(),m));
+  const sheen=mesh(blade,new T.BufferGeometry(),new T.MeshBasicMaterial({
+    color:0xffedbe,vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,
+    blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+  }));
+  sheen.name='bladeSheen';
+  sheen.raycast=()=>{};
+  const haze=heatHaze(blade);
   const handle=group(blade);
   for(let i=0;i<9;i++) bar(handle,[.09+i*.083,0,0],[.17+i*.083,0,0],.115,i%2?0x682f29:0x4c2222);
   for(const x of [.12,.814]) bar(handle,[x-.038,0,0],[x+.038,0,0],.144,0xe1a648);
@@ -6037,7 +6681,14 @@ window.forgeBlade=function(w){
   blade.traverse(m=>m.castShadow=false);
 
   const heatGlow=glow(blade,0,.13,.16,2,0xff7208,0);
-  let lastShape='',length=1.61;
+  let lastShape='',length=1.61,band;
+  function outline({min,max},eye){
+    if(!band||band.min!==min||band.max!==max){
+      const contour=weakBand(surface,Math.fround(min*length),Math.fround(max*length));
+      band={min,max,contour};
+    }
+    return band.contour(eye);
+  }
   let bars=1,inHand=false;
   function stack(work,held){
     const count=work.stage==='ingot'&&Number.isSafeInteger(work.count)?clamp(work.count,1,5):1;
@@ -6070,27 +6721,45 @@ window.forgeBlade=function(w){
     const key=progress+'-'+done;
     if(key===lastShape) return;
     lastShape=key;
+    band=null;
     const t=progress;
     length=1.61+2.39*t;
     const h=done?.07:mix(.171,.07,t), wid=mix(.25,.192,t);
     const edge=mix(.128,.008,Math.min(1,t*1.34));
     const rings=[[0,1],[.108,1],[.69,1-.18*t],[.875,1-.32*t],[1,done?.006:1-.96*t]];
-    const v=(i,j)=>{
+    const sets=[[],[],[],[]],uvs=[[],[],[],[]],reflection=[];
+    const vertex=(slot,i,j)=>{
       const [f,r]=rings[i];
       const ridge=(done?.09:1-.85*t)*r*wid*.75;
       const p=[[h,ridge],[edge,wid*r],[-edge,wid*r],[-h,ridge],[-h,-ridge],[-edge,-wid*r],[edge,-wid*r],[h,-ridge]][j%8];
-      return [(0.5-f)*length,p[0]*(.33+.67*r),p[1]];
+      sets[slot].push((.5-f)*length,p[0]*(.33+.67*r),p[1]);
+      uvs[slot].push(f,.5+.5*p[1]/(wid*r));
     };
-    const sets=[[],[],[],[]];
     for(let i=0;i<4;i++)for(let j=0;j<8;j++){
-      const pts=sets[[0,3,2,1,2,3,1,1][j]];
-      pts.push(...v(i,j),...v(i,j+1),...v(i+1,j),...v(i,j+1),...v(i+1,j+1),...v(i+1,j));
+      const slot=[0,3,2,1,2,3,1,1][j];
+      // Triangulate each bevel from its wide edge to the next narrower ridge.
+      // Mirroring the diagonal keeps the taper convex on both sides of the tip.
+      if(j===2||j===6){
+        vertex(slot,i,j);vertex(slot,i,j+1);vertex(slot,i+1,j+1);
+        vertex(slot,i,j);vertex(slot,i+1,j+1);vertex(slot,i+1,j);
+      }else{
+        vertex(slot,i,j);vertex(slot,i,j+1);vertex(slot,i+1,j);
+        vertex(slot,i,j+1);vertex(slot,i+1,j+1);vertex(slot,i+1,j);
+      }
     }
-    for(const i of [0,4]) for(let j=1;j<7;j++) sets[2].push(...v(i,0),...v(i,j),...v(i,j+1));
+    for(const i of [0,4]) for(let j=1;j<7;j++){
+      vertex(2,i,0);vertex(2,i,j);vertex(2,i,j+1);
+    }
     for(let j=0;j<4;j++) {
+      const uv=uvs[j];
+      for(let k=1;k<uv.length;k+=2)reflection.push(1,1,1,.05+.95*Math.abs(uv[k]*2-1));
       surface[j].geometry.dispose();
       surface[j].geometry=w.triangles(sets[j]);
+      surface[j].geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     }
+    sheen.geometry.dispose();
+    sheen.geometry=w.triangles(sets.flat());
+    sheen.geometry.setAttribute('color',new T.Float32BufferAttribute(reflection,4));
     handle.position.x=length/2;
     tongs.position.x=length/2-.028;
     handle.visible=done;
@@ -6098,14 +6767,20 @@ window.forgeBlade=function(w){
   }
 
   const tint=new T.Color(),hotColor=new T.Color();
-  function update(work,color,held){
+  function update(work,color,held,time=0){
     const stage=work.stage;
     const heating=stage==='heating'||stage==='reheating',dipped=stage==='quench';
-    // Quench heat counts down from 100 even for a blade that entered cold.
+    // The base tint tracks absolute heat. Only the reflection and air motion
+    // depend on proximity to the limit. Use the pre-dip ratio in the water.
     const heat=work.heat/100*(dipped?(work.quenchHeat??0)/100:1);
+    const ratio=work.result&&(heating||held||dipped)?ForgeCore.heatRatio(work)*(dipped?work.heat/100:1):0;
     const sword=stage==='finished'||stage==='fitting';
     shape(work.progress,sword);
     stack(work,held);
+    sheen.visible=ratio>0;
+    sheen.material.opacity=ratio*ratio*.88;
+    haze(length,held,dipped?0:ratio,time);
+    const pattern=finish(Math.max(0,(work.result?.treatments||0)-Number(dipped)));
     // Lower the guard onto the tang, then seat the grip along the blade axis.
     const t=stage==='fitting'?work.timer:1;
     const lift=(1-clamp(t/.63))**2, slide=1-clamp((t-.36)/.55);
@@ -6120,13 +6795,14 @@ window.forgeBlade=function(w){
     hotColor.copy(red).lerp(amber,clamp((heat-.28)/.44)).lerp(white,clamp((heat-.72)/.28));
     tint.set(color);
     mats.forEach((m,i)=>{
+      if(m.map!==pattern){m.map=pattern;m.needsUpdate=true;}
       m.color.copy(baseColors[i]).lerp(tint,.31).lerp(hotColor,Math.min(1,heat*2.6));
       m.emissive.copy(hotColor).multiplyScalar(heat*[.65,1.48,.5,1.25][i]);
     });
     heatGlow.material.color.copy(hotColor);
     heatGlow.material.opacity=dipped?0:heat*.48;
   }
-  return {blade,surface,update,get length(){return length;}};
+  return {blade,surface,update,outline,get length(){return length;}};
 };
 })(THREE);
 
@@ -6411,7 +7087,7 @@ window.createForgeScene = function(canvas,field) {
       if(!model){model=pool.pop()||forgeBlade(w);blades.set(id,model);}
       const {stage,progress}=work,held=id==='player'&&stage!=='forging';
       const parent=held?hands.layer:id==='player'?w.moving.anvil:w.moving[id]||scene;
-      model.update(work,colors(work.ore,work),held);
+      model.update(work,colors(work.ore,work),held,reduced?0:time);
       const {blade,length}=model;
       if(blade.parent!==parent)parent.add(blade);
       blade.rotation.order='XYZ';
@@ -6431,7 +7107,11 @@ window.createForgeScene = function(canvas,field) {
         blade.rotation.set(0,-Math.PI/2,0);
         blade.scale.setScalar(.62);
       }else if(id==='tank'){
-        blade.position.set(-6.55,1.99+.041*Math.sin(time*5)+1.48*(1-clamp(stageAge/.25))**2,6.45);
+        // The dip belongs to the blade, even after a reload or picking up another item.
+        const elapsed=(1-work.heat/100)*B.quenchTime;
+        const lift=reduced?0:(.11+length*.34)*(1-clamp(elapsed/.25))**2;
+        const bob=reduced?0:.041*Math.sin(time*5)*work.quenchRatio*work.heat/100;
+        blade.position.set(-6.55,1.99+bob+lift,6.45);
         blade.rotation.set(0,-.28,1.32);
         blade.scale.setScalar(.7);
       }else if(field.drops[id]){
@@ -6629,6 +7309,19 @@ window.createForgeScene = function(canvas,field) {
     if(!model)return {x:0,y:0,visible:false};
     return screen(model.blade.localToWorld(V(model.length*u,.14,0)));
   }
+  // Use the render camera, including its approach and recoil, on every frame.
+  // The contour is in blade space so moving the anvil never shifts the target.
+  function weakOutline(range){
+    const model=blades.get('player');
+    if(!model||!range||lastStage!=='forging')return '';
+    const {blade}=model;
+    const path=model.outline(range,blade.worldToLocal(camera.position.clone()));
+    if(path.length<3)return '';
+    const pts=path.map(p=>screen(p.clone().applyMatrix4(blade.matrixWorld)));
+    if(pts.some(p=>!p.visible)||pts.every(p=>p.x<0)||pts.every(p=>p.x>width)||
+        pts.every(p=>p.y<0)||pts.every(p=>p.y>height))return '';
+    return 'M'+pts.map(p=>p.x.toFixed(2)+' '+p.y.toFixed(2)).join('L')+'Z';
+  }
   // Broad interaction volumes follow the visible working surfaces. A ray, not
   // proximity alone, chooses the station when several benches are within reach.
   const boxAt=(x,y,z,dx,dy,dz)=>new T.Box3(V(x-dx,y-dy,z-dz),V(x+dx,y+dy,z+dz));
@@ -6741,19 +7434,15 @@ window.createForgeScene = function(canvas,field) {
   }
   function bladeAt(x,y) {
     const model=blades.get('player');
-    if(!model)return null;
+    if(!model||lastStage!=='forging'||!Number.isFinite(x)||!Number.isFinite(y))return null;
     const {blade,surface,length}=model;
-    // A small tolerance around the bevel also makes the tapered tip clickable.
+    // Only metal counts. The tapered edges, empty anvil and glow have no proxy hit area.
     ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
     const contact=ray.intersectObjects(surface,false)[0];
-    if(contact)return clamp(blade.worldToLocal(contact.point).x/length,-.5,.5);
-    const pt=ray.ray.intersectPlane(new T.Plane(up,-(blade.getWorldPosition(point).y+.095)),V(0,0,0));
-    if(!pt)return null;
-    blade.worldToLocal(pt);
-    return Math.abs(pt.x)<=length/2+.035&&Math.abs(pt.z)<.268?clamp(pt.x/length,-.5,.5):null;
+    return contact?clamp(blade.worldToLocal(contact.point).x/length,-.5,.5):null;
   }
   const merchant=()=>screen(stations.merchant.clone());
-  return {update,event,mark,bladeAt,hammerAt,aim,highlight,merchant,furnitureAt,placement,potAt,cabinetAt};
+  return {update,event,mark,weakOutline,bladeAt,hammerAt,aim,highlight,merchant,furnitureAt,placement,potAt,cabinetAt};
 };
 })(THREE);
 
@@ -6782,8 +7471,8 @@ window.forgeMenus=function(options) {
   const furnaceSkills=['insulation','fireBonus','fuelSaving'];
   const tiers={
     equipment:[['bellows','furnace','capacity'],furnaceSkills,['hammer','expansion','anvil'],['stockUnlock','tankUnlock']],
-    character:[['power','tempo','carry'],['critChance','critBonus']],
-    fever:[['fever'],['feverNeed','feverGain','feverDuration']],
+    character:[['power','tempo','carry'],['critChance','critRange','critBonus']],
+    fever:[['fever'],['feverNeed','feverGain','feverDuration','feverSpeed']],
     treatment:[['successRange','great','successValue'],['greatRange','greatValue']]
   };
   const first={equipment:'furnace',character:'power',fever:'fever',treatment:'successRange'};
@@ -7030,7 +7719,7 @@ window.forgeMenus=function(options) {
       sound.play('pickup');
       commit();
       modal.close();
-      onPlacedItem();
+      onPlacedItem(result);
       return;
     }
     if(d.buy) {
@@ -7165,8 +7854,12 @@ const oldPose=data.game?.version===1?{
   forging:{x:0,z:4.88,yaw:0,pitch:-.48}
 }[data.game.stage]:null;
 const walk=ForgeWalk.create(data.pose||oldPose||field.startPose,()=>sound.play('step'),layout);
-const menus=forgeMenus({game,sound,commit,field,onPlacedItem(){
+const menus=forgeMenus({game,sound,commit,field,onPlacedItem(item){
   focus='';freeCursor=false;look();
+  // The shop sells exactly one tank. Reopening, moving or retrieving it is not a purchase.
+  if(item.type==='purchase'&&item.id==='tank'){
+    speech.say('검날을 다시 불에 달궈 보게. 뜨거울수록 물이 거세게 끓을 걸세.');
+  }
 }});
 const items=Object.fromEntries(game.items().map(i=>[i.id,i]));
 const colors=(id,work)=>work?game.oreFor(work).color:items[id].color;
@@ -7326,14 +8019,13 @@ function target(x,y){
   return {action:'throw'};
 }
 function swing(x,y){
-  const marker=$('#critical');
-  const hitMark=s.crit!==null&&displayedMark===s.crit&&!marker.hidden&&
-    Math.hypot(x-parseFloat(marker.style.left),y-parseFloat(marker.style.top))<=marker.offsetWidth/2;
-  const u=hitMark?s.crit:scene.bladeAt(x,y);
+  const u=scene.bladeAt(x,y);
   if(u===null)return;
-  // Queue a click during recovery only if it landed on the visible circle.
-  if(s.heat&&!game.stats().ready&&hitMark){
-    queuedMark=s.crit;
+  const st=game.stats();
+  const hitMark=displayedMark===s.crit&&!$('#critical').hidden&&ForgeCore.hitsWeakSpot(st.weakRange,u);
+  // Keep the actual impact location; one click can reserve at most one strike.
+  if(s.heat&&!st.ready&&hitMark){
+    queuedMark={center:s.crit,u};
     return;
   }
   strike(u,hitMark);
@@ -7366,10 +8058,17 @@ function setDownHammer(){
   commit();
 }
 function feedback(e){
+  if(e.type==='coldQuench')return;
   if(!e.ok){sound.play('error');notice(e.message);return;}
-  sound.play(({putback:'place',fit:'place',smelt:'ignite',reheat:'heat',lift:'pickup',take:'pickup',equip:'pickup'})[e.type]||e.type);
+  if(e.type==='treat'){
+    sound.setQuench(0,0);
+    sound.play('treat',{bonus:e.bonus});
+    const digits=e.treatmentMult>1&&e.treatmentMult<1.005?4:2;
+    notice(e.message+'　×'+e.treatmentMult.toFixed(digits)+'　·　'+n(e.price)+' G');
+  }else if(e.type!=='tank'){
+    sound.play(({putback:'place',fit:'place',smelt:'ignite',reheat:'heat',lift:'pickup',take:'pickup',equip:'pickup'})[e.type]||e.type);
+  }
   if(e.type==='sell')notice('+'+n(e.price)+' G');
-  if(e.type==='treat')notice(e.message+'　×'+e.treatmentMult.toFixed(2)+'　·　'+n(e.price)+' G');
   commit();
 }
 function trade(){
@@ -7475,8 +8174,8 @@ function advance(){
   const changed=field.tick(dt,walk.p);
   if(fitting&&field.jobs.hilt?.stage==='finished')sound.play('finish');
   if(queuedMark!==null){
-    if(s.stage!=='forging'||!s.heat||s.crit!==queuedMark)queuedMark=null;
-    else if(game.stats().ready)strike(queuedMark,true);
+    if(s.stage!=='forging'||!s.heat||s.crit!==queuedMark.center)queuedMark=null;
+    else if(game.stats().ready)strike(queuedMark.u,true);
   }
   if((fire==='heating'||fire==='reheating')&&!field.jobs.furnace){
     if(focus==='furnace')focus='';
@@ -7493,6 +8192,8 @@ function advance(){
 }
 function frame(){
   const dt=advance();
+  const bath=!document.hidden&&!modal.open&&layout.present('tank')&&field.jobs.tank;
+  sound.setQuench(bath?bath.quenchRatio:0,bath?bath.heat/100:0);
   if(!document.hidden&&!modal.open){
     scene.update(dt,s,walk.p,bob,focus,colors,s.stage==='forging'?game.stats().cooldown:1,
       freeCursor?{x:cursorX,y:cursorY}:null);
@@ -7521,19 +8222,13 @@ function render(){
   canvas.style.cursor=!free?'none':hit.action==='strike'?'crosshair':usable?'pointer':'default';
 
   const mark=$('#critical');
-  const showMark=s.stage==='forging'&&s.heat>0&&s.crit!==null;
-  mark.hidden=!showMark;
-  displayedMark=showMark?s.crit:null;
+  const outline=s.stage==='forging'&&s.heat>0&&s.crit!==null?scene.weakOutline(game.stats().weakRange):'';
+  mark.hidden=!outline;
+  displayedMark=outline?s.crit:null;
   $('#play').classList.toggle('fevering',s.fever>0);
-  if(showMark){
-    const a=scene.mark(s.crit);
-    mark.hidden=!a.visible;
-    // Make the clickable disk follow the smithing radius set in the balance editor.
-    const left=scene.mark(-.5),right=scene.mark(.5);
-    const pixels=Math.hypot(right.x-left.x,right.y-left.y);
-    mark.style.width=Math.max(16,2*pixels*B.critTolerance/100)+'px';
+  if(outline){
+    $('#weakOutline').setAttribute('d',outline);
     mark.style.opacity=queuedMark===null?'1':'.55';
-    mark.style.left=a.x+'px';mark.style.top=a.y+'px';
   }
   sound.setHeat(layout.present('furnace')?s.fire.power/100:0);
 }
@@ -7675,7 +8370,7 @@ function resumeClock(){
   last=now;
 }
 modal.addEventListener('close',()=>{resumeClock();canvas.focus({preventScroll:true});sound.play('click');render();});
-document.addEventListener('visibilitychange',()=>{resumeClock();if(document.hidden){release();save();}});
+document.addEventListener('visibilitychange',()=>{resumeClock();if(document.hidden){sound.setQuench(0,0);release();save();}});
 window.addEventListener('pagehide',save);
 init();
 })();
