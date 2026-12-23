@@ -118,6 +118,28 @@ dialog::backdrop {background:#09050db0;backdrop-filter:blur(5px)}
 .bought {animation:shine .71s ease-out}
 @keyframes shine {from{background:#c485346b}}
 
+#modal[data-page="gnome"] {width:min(35rem,95vw)}
+.gnome-task {
+  display:grid;grid-template-columns:3.4rem 1fr auto;align-items:center;gap:.82rem;
+  width:100%;padding:.9rem .85rem;border-radius:.68rem;border:1px solid #855f46;
+  text-align:left;background:linear-gradient(110deg,#432b21,#23171b);color:#ffdfa6;
+}
+.gnome-task+.gnome-task {margin-top:.55rem}
+.gnome-task:focus-visible {outline-offset:-3px}
+.gnome-task [data-art] {width:100%;aspect-ratio:1}
+.gnome-task small {display:block;color:#d6c5b9;word-break:keep-all;overflow-wrap:anywhere;margin-top:.2rem}
+.gnome-task b {display:grid;justify-items:center;gap:.32rem;color:#dac5ac;font-size:.8rem}
+.gnome-task:enabled b:before {
+  content:"";box-sizing:border-box;width:2.6rem;height:1.46rem;border-radius:1rem;border:1px solid #956d4e;
+  background:radial-gradient(circle at .72rem center,#ccac86 .46rem,transparent .51rem),#1b1315;
+}
+.gnome-task[aria-pressed=true] {background:linear-gradient(110deg,#2d3a33,#1a2225);border-color:#6eaba1}
+.gnome-task[aria-pressed=true] b {color:#9ce4d0}
+.gnome-task[aria-pressed=true] b:before {
+  background:radial-gradient(circle at calc(100% - .72rem) center,#cbffe7 .46rem,transparent .51rem),#26665e;border-color:#79c5ac;
+}
+.gnome-task:disabled {filter:saturate(.55);border-color:#564137;background:#1e151bb0}
+
 /* First person view */
 header,#menu {z-index:3}
 #aim {
@@ -362,31 +384,36 @@ header,#menu {z-index:3}
                radial-gradient(circle at 37px 91px,#efc48075 1px,transparent 1.5px) 0 0/221px 163px,
                radial-gradient(circle at 81px 55px,#a2bfe457 0.65px,transparent 1.3px) 0 0/97px 109px;
   }
-  .skill-lines {position:absolute;left:-760px;top:-710px;width:1520px;height:1420px;overflow:visible}
+  .skill-lines {position:absolute;left:-760px;top:-710px;width:1840px;height:1420px;overflow:visible}
   .skill-lines .gate {fill:none;stroke:#d5aa69;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
   .skill-lines .gate.locked {stroke:#84919e}
   .skill-node {
     position:absolute;transform:translate(-50%,-50%);width:84px;height:84px;display:grid;place-items:center;
-    border:1.3px solid #657d91;border-radius:50%;background:radial-gradient(circle,#223549 5%,#12202e 49%,#4b4640 51%,#09121c 54%);
+    border:1.3px solid var(--rim);border-radius:50%;
+    background:radial-gradient(circle,var(--face),var(--inset) 49%,var(--rim) 51%,#0b131c 54%);
     box-shadow:0 4px 7px #02081175;touch-action:none;translate:none;filter:none;
+  }
+  .skill-node[data-state="unavailable"] {
+    color:#b5b9bf;--face:#313740;--inset:#222830;--rim:#60666f;--track:#444a52;
+  }
+  .skill-node[data-state="available"] {
+    color:#ffd16a;--face:#50391b;--inset:#312417;--rim:#be8c39;--track:#78592c;
+  }
+  .skill-node[data-state="complete"] {
+    color:#79eaff;--face:#165267;--inset:#103143;--rim:#41c8ee;--track:currentColor;
+    box-shadow:0 0 14px #30caff5c;
   }
   .skill-node>* {pointer-events:none;position:absolute}
   .skill-node span {top:87px;font-size:var(--skill-font);line-height:1.3;font-weight:bold;white-space:nowrap;
-    color:#d4e1eb;text-shadow:0 1px 3px #070e17,1px 0 4px #070e17,-1px 0 4px #070e17,0 -1px 4px #070e17}
-  .skill-node[aria-pressed="true"],.skill-node:focus-visible {outline:1.9px solid #f4c382;outline-offset:3px}
-  .skill-node[aria-pressed="true"] span {color:#ffdda3}
+    text-shadow:0 1px 3px #070e17,1px 0 4px #070e17,-1px 0 4px #070e17,0 -1px 4px #070e17}
+  .skill-node[aria-pressed="true"],.skill-node:focus-visible {outline:1.9px solid currentColor;outline-offset:3px}
   .skill-node span.above {top:auto;bottom:87px}
   .skill-node[aria-disabled="true"] {cursor:help}
-  .skill-ring {width:84px;height:84px;fill:none;stroke-width:5.2;stroke:#3b4d5a}
-  .skill-ring .earned {stroke:#79dcff;filter:drop-shadow(0 0 1.8px #30aff77d)}
+  .skill-ring {width:84px;height:84px;fill:none;stroke-width:5.2;stroke:var(--track)}
+  .skill-ring .earned {stroke:currentColor}
   .skill-ring .gained {stroke-dasharray:1 1;animation:skillFill var(--fill) ease-out both}
-  .skill-glyph {width:35px;height:35px;stroke:#e9bc80;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-  .skill-node.invested .skill-glyph {stroke:#b3eaff}
-  .skill-node.short {background:radial-gradient(circle,#313740,#222830 49%,#484b52 51%,#14181e 54%);border-color:#636971;outline-color:#cacdd2}
-  .skill-node.short .skill-glyph {stroke:#a5a8ad}
-  .skill-node.short span {color:#b2b5bb}
-  .skill-node.short[aria-pressed="true"] span {color:#e3e5e8}
-  .skill-node.short .skill-ring {stroke:#535860}
+  .skill-glyph {width:35px;height:35px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+  .skill-node[data-state="complete"] :is(.skill-glyph,.skill-ring) {filter:drop-shadow(0 0 2.5px #32daffba)}
   .skill-node.charging .skill-glyph {animation:skillShake var(--shake) linear both}
   .skill-lock {right:0;top:2px;width:24px;height:24px;fill:none;stroke:#d1d9df;stroke-width:1.6;background:#172333;border:1px solid #8597a6;border-radius:50%}
   .skill-zoom {position:absolute;bottom:.78rem;right:.85rem;z-index:1;display:flex;gap:.32rem}
@@ -551,6 +578,7 @@ header,#menu {z-index:3}
 }
 
 </style>
+  
   
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffa52a' d='M12 1Q25 6 20 17L26 11Q34 29 16 31Q1 32 4 14L9 19Q6 11 12 1'/%3E%3C/svg%3E">
 </head>
@@ -887,7 +915,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   nickel('nickelCost', '개당 구매가', 24, 'G', 0, 100000000);
   nickel('nickelBonus', '판매가 증가율', 30, '%', 0, 1000);
 
-  // 08B · [first cost, growth]. A one-off unlock has no second purchase.
+  // 08B–08C · [first cost, growth]. A one-off unlock has no second purchase.
   const prices={
     ...Object.fromEntries(materialNodes.map(node=>[node.id,[node.cost]])),
     expansion:[8500,3], capacity:[1200,3], carry:[1050,6], stockUnlock:[1850], tankUnlock:[3000],
@@ -895,7 +923,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     bellows:[1350,2.95], hammer:[520,1.305], anvil:[800,1.29],
     power:[325,1.32], tempo:[480,3.25], critChance:[1100,2.9], critRange:[750,3.05], critBonus:[1250,1.27],
     fever:[2800], feverSpeed:[3100,2.5], feverNeed:[6100,2.25], feverGain:[5400,2.3], feverDuration:[6750,2.25],
-    successRange:[4600,2.45], great:[15500], greatRange:[21000,1.92], successValue:[5200,2.4], greatValue:[29500,1.775]
+    successRange:[4600,2.45], great:[15500], greatRange:[21000,1.92], successValue:[5200,2.4], greatValue:[29500,1.775],
+    gnomeLoad:[1500], gnomePour:[2200], gnomeStrike:[3000],
+    gnomeMove:[800,2], gnomeWork:[1000,2], gnomeFreq:[2500,2], gnomeForce:[2000,2]
   };
   const legacyCosts={};
   const valueSkills=['power','hammer','anvil','critBonus'];
@@ -982,6 +1012,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const duration = skill('피버 강화', '지속력', 'feverDuration', 170);
   duration('feverDurationBase', '기본 피버 지속 시간', 3, '초', 0.1, 600, 0.1);
   duration('feverDurationStep', '단계당 지속 시간 증가', 0.5, '초', 0, 600, 0.1);
+
+  skill('노움 강화', '원석 투입', 'gnomeLoad', undefined, 1);
+  skill('노움 강화', '주조', 'gnomePour', undefined, 1);
+  skill('노움 강화', '단조 보조', 'gnomeStrike', undefined, 1);
+  const gnomeMove = skill('노움 강화', '이동 속도', 'gnomeMove', undefined, 4, 4);
+  gnomeMove('gnomeMoveBase', '기본 이동 속도', 2.4, 'm/s', .1, 12, .1);
+  gnomeMove('gnomeMoveStep', '단계당 이동 속도 증가', .6, 'm/s', 0, 6, .1);
+  const gnomeWork = skill('노움 강화', '작업 속도', 'gnomeWork', undefined, 4, 4);
+  gnomeWork('gnomeWorkTime', '기본 동작 시간', 1.2, '초', .1, 60, .1);
+  gnomeWork('gnomeWorkStep', '단계당 작업 속도 증가', 25, '%', 0, 100);
+  const gnomeFreq = skill('노움 강화', '추가 망치질 빈도', 'gnomeFreq', undefined, 3, 3);
+  gnomeFreq('gnomeFreqBase', '추가타에 필요한 기본 직접 타격 횟수', 5, '타', 4, 100);
+  const gnomeForce = skill('노움 강화', '추가 망치질당 단조량', 'gnomeForce', undefined, 5, 5);
+  gnomeForce('gnomeForceStep', '단계당 추가타 단조량·가치 증가', 10, '%', 0, 100);
 
   const tank = section('열처리 강화', '냉각조');
   tank('quenchTime', '담금질 완전 냉각 시간', 3.5, '초', 0.01, 600, 0.01);
@@ -2140,8 +2184,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const defaults = {
     feverNeed:['fever'], feverGain:['fever'], feverDuration:['fever'], feverSpeed:['fever'],
     successRange:['tankOwned'], great:['tankOwned'], successValue:['tankOwned'],
-    greatRange:['tankOwned','great'], greatValue:['tankOwned','great']
+    greatRange:['tankOwned','great'], greatValue:['tankOwned','great'],
+    gnomeMove:['gnomeLoad','gnomePour'], gnomeWork:['gnomeLoad','gnomePour'],
+    gnomeFreq:['gnomeStrike'], gnomeForce:['gnomeStrike']
   };
+  // Only the default transport branches accept either job. Explicit editor
+  // overrides retain the same all-of semantics as every other custom list.
+  const acceptsAny = (id, rank, overrides) =>
+    (id === 'gnomeMove' || id === 'gnomeWork') && !overrides?.[id]?.[rank];
+  const needsTutorial = id => id === 'gnomeLoad' || id === 'gnomePour' || id === 'gnomeStrike';
 
   // Older files used the separate quench solution purchase as the gate.
   const conditionId = id => id==='solution' ? 'tankOwned' : id;
@@ -2212,26 +2263,36 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const key = id+'.'+rank;
       if (done.has(key)) return;
       path.add(key);
-      if (rank>1) visit(id,rank-1);
-      for (const dep of requirements(id,rank,clean,activeIds)) {
-        // Buying a tank requires unlocking it, even when that edge is implicit.
-        const target = dep.id==='tankOwned' ? 'tankUnlock' : dep.id;
-        if (!skills.has(target)) continue;
-        if (path.has(target+'.'+dep.value)) {
-          if (id==='tankUnlock' && dep.id==='tankOwned')
-            fail('냉각조 해금에 냉각조 구매를 요구하면 순환 조건이 됩니다.',id,rank);
-          fail(name(id)+' '+rank+'단계와 '+name(target)+' '+dep.value+'단계 사이에 순환 조건이 있습니다.',id,rank);
+      let cycle;
+      if (rank>1) cycle=visit(id,rank-1);
+      if (!cycle) {
+        const any=acceptsAny(id,rank,clean);
+        for (const dep of requirements(id,rank,clean,activeIds)) {
+          // Buying a tank requires unlocking it, even when that edge is implicit.
+          const target = dep.id==='tankOwned' ? 'tankUnlock' : dep.id;
+          if (!skills.has(target)) continue;
+          cycle = path.has(target+'.'+dep.value) ? {id,rank,target,dep} : visit(target,dep.value);
+          // Either transport job can break a cycle through the other one.
+          if (any ? !cycle : cycle) break;
         }
-        visit(target,dep.value);
       }
       path.delete(key);
-      done.add(key);
+      if (!cycle) done.add(key);
+      return cycle;
+    }
+    for (const skill of skills.keys()) {
+      const cycle = visit(skill,max(skill));
+      if (!cycle) continue;
+      const {id,rank,target,dep} = cycle;
+      if (id==='tankUnlock' && dep.id==='tankOwned')
+        fail('냉각조 해금에 냉각조 구매를 요구하면 순환 조건이 됩니다.',id,rank);
+      fail(name(id)+' '+rank+'단계와 '+name(target)+' '+dep.value+'단계 사이에 순환 조건이 있습니다.',id,rank);
     }
     for (const id of skills.keys()) visit(id,max(id));
     return clean;
   }
 
-  const api = {requirements,validate};
+  const api = {requirements,acceptsAny,needsTutorial,validate};
   if (typeof module !== 'undefined') module.exports = api;
   if (root) root.ForgeRequirements = api;
 })(typeof window === 'undefined' ? null : window);
@@ -2365,6 +2426,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const cooling = (rank, ore = starter) => Math.max(0.01,
     rounded((B.coolingRate - B.coolingStep * physicalRank('anvil',rank)) * materialCooling(ore)));
   const power = r => B.powerBase + B.powerStep * physicalRank('power',r);
+  const gnomeMove = r => rounded(B.gnomeMoveBase + B.gnomeMoveStep * r);
+  const gnomeWork = r => 1 + B.gnomeWorkStep * r / 100;
+  const gnomeFreq = r => B.gnomeFreqBase - r;
+  const gnomeForce = r => 1 + B.gnomeForceStep * r / 100;
   // Each rank adds the same number of strikes per second. Do not round cooldowns.
   const period = r => 1 / (1 / B.tempoBase + (1 / B.tempoMin - 1 / B.tempoBase) * (r / B.tempoMax));
   const feverReduction = r => (B.feverReductionBase + (B.feverReductionMax - B.feverReductionBase) * (r / B.feverSpeedMax)) / 100;
@@ -2454,11 +2519,87 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ...materialUnlocks.map(id => {
       const item = CATALOG.find(row => row.unlockId === id);
       return upgrade('materials', id, item.name + ' 해금', item.description, unlock);
-    })
+    }),
+    upgrade('gnome', 'gnomeLoad', '노움 원석 투입', '보여 준 배합대로 빈 도가니를 채워 용광로에 올립니다.', unlock),
+    upgrade('gnome', 'gnomePour', '노움 주조', '쇳물을 빈 주물틀에 한 번에 한 분량씩 붓습니다.', unlock),
+    upgrade('gnome', 'gnomeStrike', '노움 단조 보조', '모루에서 직접 여러 번 두드리면 노움이 한 타를 보탭니다.', unlock),
+    upgrade('gnome', 'gnomeMove', '노움 이동 속도', '노움이 재료와 도가니를 옮길 때 더 빠르게 걷습니다.', efficiency(gnomeMove)),
+    upgrade('gnome', 'gnomeWork', '노움 작업 속도', '노움이 재료를 집고 넣거나 쇳물을 붓는 동작이 빨라집니다.', efficiency(gnomeWork)),
+    upgrade('gnome', 'gnomeFreq', '추가 망치질 빈도', '더 적은 타격으로 노움의 추가 망치질을 이끌어 냅니다.',
+      r => Math.round(100 * gnomeFreq(0) / gnomeFreq(r)) + '%'),
+    upgrade('gnome', 'gnomeForce', '추가 망치질당 단조량', '노움의 한 타로 오르는 단조량과 검의 가치가 커집니다.', efficiency(gnomeForce))
   ];
 
   const upgradeDefs = UPGRADES.map(({id, group, name, max}) => ({id, group, name, max}));
   const upgradeById = new Map(upgradeDefs.map(def => [def.id, def]));
+  // A catalog edit can hide a material node without deleting its settings.
+  const storedUpgrades = upgradeDefs.concat(Balance.materialNodes.filter(node => !upgradeById.has(node.id)));
+  const validPrice = amount => Number.isSafeInteger(amount) && amount >= 0;
+  // Test prices affect future purchases only. Receipts keep the actual amount
+  // paid even when a price is changed again or the editor's defaults change.
+  function restoreUpgradePrices(s, raw) {
+    s.upgradePrices = {};
+    s.upgradePaid = {};
+    s.upgradesReset = raw?.upgradesReset === true;
+    if (!raw?.upgradePrices && !raw?.upgradePaid) return;
+    for (const {id, max = 1} of storedUpgrades) {
+      for (let rank = 0; rank < max; rank++) {
+        const key = id + ':' + rank;
+        const price = raw.upgradePrices?.[key], paid = raw.upgradePaid?.[key];
+        if (validPrice(price) && price !== Economy.upgradeCost(id, rank)) s.upgradePrices[key] = price;
+        if (rank < s.ranks[id] && validPrice(paid)) s.upgradePaid[key] = paid;
+      }
+    }
+  }
+  const ruleTable = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  function copyRules(keys, source = keys) {
+    const copy = {};
+    for (const [id, levels] of Object.entries(keys)) {
+      for (const rank of Object.keys(levels)) {
+        (copy[id] ??= {})[rank] = source[id][rank].map(rule => ({...rule}));
+      }
+    }
+    return copy;
+  }
+  // Validate the graph as played, not the two layers separately. For example,
+  // the editor may remove a default edge that would otherwise form a cycle.
+  function mergeRules(base, overrides) {
+    if (!ruleTable(overrides)) throw new Error('강화 선행 조건을 확인하세요.');
+    const combined = {...base};
+    for (const [id, levels] of Object.entries(overrides)) {
+      if (!storedUpgrades.some(node => node.id === id) || !ruleTable(levels))
+        throw new Error('강화 항목과 단계별 조건을 확인하세요.');
+      combined[id] = {...base[id], ...levels};
+    }
+    const all = Requirements.validate(combined, upgradeDefs, B);
+    return {all, local:copyRules(overrides, all)};
+  }
+  function restoreRules(raw, base = {}) {
+    if (!ruleTable(raw) || !Object.keys(raw).length) return {all:base, local:{}};
+    try { return mergeRules(base, raw); }
+    catch {
+      // An edited cap, catalog or external prerequisite can invalidate parts
+      // of an older save. Recover legal ranks, starting with removed gates.
+      const entries = [];
+      for (const {id, max = 1} of storedUpgrades) {
+        if (!ruleTable(raw[id])) continue;
+        for (let rank = 1; rank <= max; rank++) {
+          const items = raw[id][rank];
+          if (Array.isArray(items)) entries.push({id, rank, items});
+        }
+      }
+      let all = base;
+      const local = {};
+      for (const {id, rank, items} of entries.sort((a,b) => a.items.length - b.items.length)) {
+        try {
+          const next = mergeRules(all, {[id]:{[rank]:items}});
+          all = next.all;
+          (local[id] ??= {})[rank] = next.local[id][rank];
+        } catch { /* Keep the inherited rule for this rank. */ }
+      }
+      return {all, local};
+    }
+  }
   function prerequisiteLabel({id, value}) {
     if (id === 'sold') return '검 ' + value + '자루 판매';
     if (id === 'tankOwned') return '냉각조 구매';
@@ -2478,7 +2619,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       stage: 'idle', count: 1, rawIds: [], rawTypes: [], ore: starter.id, oreTypes: [], oreUnits: 0, oreRequired: 1,
       additive: '', additiveUnits: 0, fuelId: '', rawId: 0, timer: 0, heat: 0, heatScore: 0, quenchHeat: 0, quenchRatio: 0,
       progress: 0, strength: 0, length: 0, hits: 0, elapsed: 0, fresh: true, feverSwing: false,
-      crit: null, sinceMark: 0, criticals: 0, heatSum: 0, rhythmSum: 0,
+      crit: null, sinceMark: 0, gnomeProgress: 0, criticals: 0, heatSum: 0, rhythmSum: 0,
       forgeValue: 0, result: null
     };
   }
@@ -2520,6 +2661,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       interval, normalInterval, feverInterval, feverReduction: reduction,
       cooldown, maxHeat, minHeat, heatRatio: heatRatio(s, maxHeat),
       carryLimit: carryLimit(r.carry), capacity: capacity(r.capacity), extension: extension(r.expansion),
+      gnomeMove: gnomeMove(r.gnomeMove), gnomeWork: gnomeWork(r.gnomeWork),
+      gnomeFreq: gnomeFreq(r.gnomeFreq), gnomeForce: gnomeForce(r.gnomeForce),
       minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel),
       canSmelt: Fire.burning(smith.fire),
       fireDecay: Fire.decay(r.insulation), fuelRate: Fire.fuelRate(r.fuelSaving), pumpGain: Fire.gain(r),
@@ -2778,6 +2921,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     s.criticals = int(raw.criticals, 0, s.hits);
     s.crit = Number.isFinite(raw.crit) ? clamp(raw.crit, -B.markSpread, B.markSpread) : null;
     s.sinceMark = int(raw.sinceMark, 0, B.markGuarantee);
+    s.gnomeProgress = int(raw.gnomeProgress, 0, Math.min(s.hits, B.gnomeFreqBase - 1));
     s.fresh = raw.fresh !== false;
     s.feverSwing = raw.feverSwing === true;
     s.elapsed = clamp(raw.elapsed, 0, 60);
@@ -2808,9 +2952,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function create(saved, rng = Math.random, hasOtherWork = () => false) {
     const state = restore(saved);
-    let rules;
-    try { rules = Requirements.validate(B.prerequisites, upgradeDefs, B); }
-    catch { /* Damaged local settings must not block opening an existing save. */ }
+    const settings = saved?.version === 2 ? saved : null;
+    restoreUpgradePrices(state, settings);
+    const defaultRules = restoreRules(B.prerequisites).all;
+    const restored = restoreRules(settings?.upgradeRules, defaultRules);
+    let rules = restored.all;
+    state.upgradeRules = restored.local;
     const s = state;
     function recordSword(price){
       s.bestSwordValue=Math.max(s.bestSwordValue,price);
@@ -2823,8 +2970,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const pot = data => crucibleState(data, capacity(s.ranks.capacity));
     // A permit controls new purchases only. Existing objects stay usable.
     const unlocked = id => !unlockByMaterial.has(id) || !!s.ranks[unlockByMaterial.get(id)];
+    let assisting = false;
     function ensureSupply() {
-      if (!B.emergencySupply || s.tutorial.step || s.stage !== 'idle' || hasOtherWork()) return;
+      if (assisting || !B.emergencySupply || s.tutorial.step || s.stage !== 'idle' || hasOtherWork()) return;
       const stocked = id => s.inventory[id] || s.delivery[id];
       if (s.crucible.oreUnits) return;
       // Free wood can melt any ore, including material from an older save.
@@ -2834,6 +2982,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ensureSupply();
     const stats = (work = s) => statsFor(work, s);
     const save = () => ({ ...s, ranks: { ...s.ranks }, inventory: { ...s.inventory },
+      upgradePrices:{...s.upgradePrices}, upgradePaid:{...s.upgradePaid},
+      upgradeRules:copyRules(s.upgradeRules),
       discovered:[...s.discovered], alloyTips:[...s.alloyTips],
       delivery: { ...s.delivery }, ...Materials.save(s), fire:{...s.fire}, crucible:pot(s.crucible),
       rawIds:[...s.rawIds], rawTypes:[...s.rawTypes], oreTypes:[...s.oreTypes], tutorial:{...s.tutorial}, result: s.result && { ...s.result } });
@@ -2851,24 +3001,124 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return work;
     }
 
+    // Use the same vessel and casting rules without freeing the player's hands
+    // or granting emergency stock while the temporary work slot is empty.
+    function actAsHelper(work, station, args = {}) {
+      const held = extractWork();
+      assisting = true;
+      try {
+        setWork(work);
+        return { event: act(station, args), work: extractWork() };
+      } finally {
+        setWork(held);
+        assisting = false;
+      }
+    }
+
     function reset() {
       Object.assign(s, blank());
       ensureSupply();
     }
 
     const economy=()=>valuation.economy(s);
+    function upgradeRules(id, rank, defaultsOnly = false) {
+      const def = upgradeById.get(id);
+      if (!def || !Number.isSafeInteger(rank) || rank < 1 || rank > def.max)
+        return {items:[], any:false, custom:false, tutorial:false};
+      const source = defaultsOnly ? defaultRules : rules;
+      return {
+        items:Requirements.requirements(id, rank, source, materialUnlocks),
+        any:Requirements.acceptsAny(id, rank, source),
+        custom:s.upgradeRules[id]?.[rank] !== undefined,
+        tutorial:Requirements.needsTutorial(id)
+      };
+    }
+    function setUpgradeRules(overrides) {
+      try {
+        const next = mergeRules(defaultRules, overrides);
+        s.upgradeRules = next.local;
+        rules = next.all;
+        return {ok:true};
+      } catch (error) {
+        return blocked(error.message);
+      }
+    }
+    const priceAt = (id, rank) => s.upgradePrices[id + ':' + rank] ?? Economy.upgradeCost(id, rank);
+    function upgradePrices(id) {
+      const max = upgradeById.get(id)?.max || 0;
+      return Array.from({length:max}, (_,rank) => priceAt(id, rank));
+    }
+    function setUpgradePrices(id, prices) {
+      const def = upgradeById.get(id);
+      if (!def) return blocked('강화 항목을 찾을 수 없습니다.');
+      if (!Array.isArray(prices) || prices.length !== def.max) return blocked('강화 단계 수를 확인하세요.');
+      // Check every index, including holes, before changing any price.
+      for (const amount of prices) {
+        if (!validPrice(amount)) return blocked('강화 가격은 0부터 9,007,199,254,740,991까지 정수로 입력하세요.');
+      }
+      for (let rank = 0; rank < def.max; rank++) {
+        const key = id + ':' + rank;
+        if (prices[rank] === Economy.upgradeCost(id, rank)) delete s.upgradePrices[key];
+        else s.upgradePrices[key] = prices[rank];
+      }
+      return {ok:true};
+    }
+    function resetUpgradePrices(id) {
+      if (id === undefined) s.upgradePrices = {};
+      else {
+        const def = upgradeById.get(id);
+        if (!def) return blocked('강화 항목을 찾을 수 없습니다.');
+        for (let rank = 0; rank < def.max; rank++) delete s.upgradePrices[id + ':' + rank];
+      }
+      return {ok:true};
+    }
+    function upgradeRefund() {
+      let refund = 0;
+      const room = Number.MAX_SAFE_INTEGER - s.gold;
+      for (const [id, owned] of Object.entries(s.ranks)) {
+        for (let rank = 0; rank < owned; rank++) {
+          // Saves predating receipts use the original curve, never a test price.
+          const paid = s.upgradePaid[id + ':' + rank] ?? Economy.upgradeCost(id, rank);
+          refund = Math.min(room, refund + paid);
+        }
+      }
+      return refund;
+    }
+    function resetUpgrades() {
+      const refund = upgradeRefund();
+      s.gold += refund;
+      for (const id of Object.keys(s.ranks)) {
+        if (upgradeById.has(id)) s.ranks[id] = 0;
+        else delete s.ranks[id];
+      }
+      s.upgradePaid = {};
+      s.upgradesReset = true;
+      s.fever = s.gauge = s.gnomeProgress = 0;
+      s.feverSwing = false;
+      s.crucible = pot(s.crucible);
+      return {ok:true, refund};
+    }
     function upgrades() {
       const rows=UPGRADES.map(row => {
         const { id, group, name, description, max, format } = row;
         const rank = s.ranks[id], capped = rank === max;
         const furnitureCost = id==='stockUnlock'?B.stockPrice:id==='tankUnlock'?B.tankPrice:0;
-        const cost = capped ? 0 : Economy.upgradeCost(id,rank);
-        // Keep the material path visible after purchase, including its custom rules.
-        const prerequisites = capped && group !== 'materials' ? [] :
-          Requirements.requirements(id, Math.min(rank + 1, max), rules, materialUnlocks);
-        const requirements = capped ? '' : prerequisites.map(prerequisiteLabel).join(' · ');
-        const missing = capped ? [] : prerequisites.filter(rule => !meets(s, rule)).map(prerequisiteLabel);
-        const locked = missing.length ? missing.join(' · ') + ' 필요' : '';
+        const cost = capped ? 0 : priceAt(id,rank);
+        // The material and gnome paths stay visible after purchase.
+        const nextRank = Math.min(rank + 1, max);
+        const prerequisites = capped && group !== 'materials' && group !== 'gnome' ? [] :
+          Requirements.requirements(id, nextRank, rules, materialUnlocks);
+        const any = Requirements.acceptsAny(id, nextRank, rules);
+        const labels = capped ? [] : prerequisites.map(prerequisiteLabel);
+        const missing = capped || (any && prerequisites.some(rule => meets(s, rule))) ? [] :
+          prerequisites.filter(rule => !meets(s, rule)).map(prerequisiteLabel);
+        if (Requirements.needsTutorial(id) && !capped) {
+          labels.unshift('첫 제작 안내 완료');
+          if (s.tutorial.step > 0 && s.tutorial.step < 16) missing.unshift('첫 제작 안내 완료');
+        }
+        const separator = any ? ' 또는 ' : ' · ';
+        const requirements = labels.join(separator);
+        const locked = missing.length ? missing.join(separator) + ' 필요' : '';
         return { id, group, name, description, rank, max, cost, furnitureCost, locked, requirements, prerequisites,
           current: format(rank, s.ranks), next: capped ? '최대' : format(rank + 1, s.ranks),
           affordable: !locked && !capped && s.gold >= cost };
@@ -2898,6 +3148,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (row.rank === row.max) return blocked('최대 단계입니다.');
       if (!row.affordable) return blocked('골드가 부족합니다.');
       s.gold -= row.cost;
+      s.upgradePaid[id + ':' + row.rank] = row.cost;
       s.ranks[id]++;
       if (id === 'capacity') s.crucible = pot(s.crucible);
       ensureSupply();
@@ -3251,25 +3502,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return blocked('주괴를 모루에 올려 주세요.');
     }
 
-    function strike(u, hitMark = true) {
-      if (s.stage !== 'forging') return blocked('망치를 들어 주세요.');
-      if (!Number.isFinite(u) || Math.abs(u) > 0.5) return blocked('주괴를 겨눠 주세요.');
-      const st = stats();
-      if (!st.canSwing) return blocked('망치를 들어 올리는 중입니다.');
-      if (!s.heat) {
-        // The rebound belongs to the hammer. It never changes the metal or fever.
-        s.coldRecovery = B.coldInterval;
-        return {ok:false, type:'coldStrike'};
-      }
-      const timing = s.fresh ? 'first' : s.elapsed <= st.interval * B.perfectWindow + EPS ? 'perfect'
-        : s.elapsed <= st.interval * B.goodWindow + EPS ? 'good' : 'late';
-      const rhythm = { first: B.perfectRhythm, perfect: B.perfectRhythm, good: B.goodRhythm, late: B.lateRhythm }[timing];
-      const critical = hitMark && hitsWeakSpot(st.weakRange, u);
-      if (st.feverUnlocked && !s.fever) s.gauge += st.feverGain;
-      const feverStarted = startFever();
+    function applyBlow(st, rhythm, critical, force = 1) {
       const performance = (B.heatGainBase + (1-B.heatGainBase)*s.heatScore/100) *
         (B.rhythmGainBase + (1-B.rhythmGainBase)*rhythm/100);
-      const gain = Math.max(1,Math.round(st.power*performance*(critical?st.critMult:1)));
+      const gain = Math.max(1,Math.round(st.power*performance*(critical?st.critMult:1)*force));
       s.hits++;
       if (critical) s.criticals++;
       s.heatSum += s.heatScore;
@@ -3283,10 +3519,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // The rounded physical gain shapes the model only. Price keeps all
         // fractions and each hit retains the ranks it was actually made with.
         const value=Economy.strikeValues(st.ore,s.ranks);
-        s.forgeValue += (critical?value.critical:value.normal)*performance*quality*st.strikeFactor;
+        s.forgeValue += (critical?value.critical:value.normal)*performance*quality*st.strikeFactor*force;
       } else {
         s.forgeValue = Math.max(0, s.forgeValue * (1 - B.lossRate) - B.lossFlat);
       }
+      return gain;
+    }
+
+    function strike(u, hitMark = true, gnomeReady = false) {
+      if (s.stage !== 'forging') return blocked('망치를 들어 주세요.');
+      if (!Number.isFinite(u) || Math.abs(u) > 0.5) return blocked('주괴를 겨눠 주세요.');
+      const st = stats();
+      if (!st.canSwing) return blocked('망치를 들어 올리는 중입니다.');
+      if (!s.heat) {
+        // The rebound belongs to the hammer. It never changes the metal or fever.
+        s.coldRecovery = B.coldInterval;
+        return {ok:false, type:'coldStrike'};
+      }
+      const timing = s.fresh ? 'first' : s.elapsed <= st.interval * B.perfectWindow + EPS ? 'perfect'
+        : s.elapsed <= st.interval * B.goodWindow + EPS ? 'good' : 'late';
+      const rhythm = { first: B.perfectRhythm, perfect: B.perfectRhythm, good: B.goodRhythm, late: B.lateRhythm }[timing];
+      const critical = hitMark && hitsWeakSpot(st.weakRange, u);
+      const gain = applyBlow(st, rhythm, critical);
+      const overworked = s.hits > st.bestHits;
+      // The second blow inherits the player's aim and rhythm but uses the next
+      // alloy hit number. Only the player's swing advances fever and marks.
+      let gnomeGain = 0;
+      if (gnomeReady && s.ranks.gnomeStrike && s.hits < st.bestHits && ++s.gnomeProgress >= st.gnomeFreq) {
+        s.gnomeProgress = 0;
+        gnomeGain = applyBlow(stats(), rhythm, critical, st.gnomeForce);
+      }
+      if (st.feverUnlocked && !s.fever) s.gauge += st.feverGain;
+      const feverStarted = startFever();
       s.fresh = false;
       s.feverSwing = s.fever > 0;
       s.elapsed = 0;
@@ -3297,6 +3561,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const fade = clamp((s.hits - st.bestHits + 3) / 8, 0, 1);
       const dullness = fade * fade * (3 - 2 * fade);
       const details = { gain, critical, feverStarted, timing, overworked, dullness, valueChange: stats().price - st.price };
+      if (gnomeGain) Object.assign(details, {gnomeHit:true, gnomeGain});
       if (s.fever || ++s.sinceMark >= B.markGuarantee || rng() < st.markChance) showWeakSpot();
       return { ...event('strike', (critical ? '크리티컬! +' : '단조량 +') + gain), ...details };
     }
@@ -3407,7 +3672,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
 
     return { state, save, stats, starter, oreFor, materialName, takeAlloyTip, setRawIds, canHoldMaterial, basketItem, tick, tickFever, act, strike, buy, upgrades, economy, recordSword, purchase, items,
-      readWork, setWork, extractWork, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply };
+      upgradePrices, setUpgradePrices, resetUpgradePrices, upgradeRules, setUpgradeRules, upgradeRefund, resetUpgrades,
+      readWork, setWork, extractWork, actAsHelper, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply };
   }
 
   const api = { create, upgradeDefs, heatLimit, heatRatio, hitsWeakSpot, oreFor, castingTime };
@@ -4310,6 +4576,344 @@ window.forgeGeometry = function (scene) {
     return root;
   }
   return {scene,rand,pick,flat,group,mesh,box,cyl,bar,prism,glow,shadow,triangles,batch};
+};
+})(THREE);
+
+</script>
+<script>
+// Jjallang, the vault keeper. Y up, +Z forward, origin between the soles.
+// Each rigid section is batched in its own local frame before it is articulated.
+(function(T){
+'use strict';
+window.createForgeGnome=function(w){
+  const {group,box,bar,mesh,cyl,prism,batch,triangles}=w;
+  const V=(...a)=>new T.Vector3(...a), pi=Math.PI, tau=2*pi;
+  const root=new T.Group();
+  root.name='Jjallang';
+  const joint=(parent,name,x=0,y=0,z=0)=>{
+    const part=group(parent,x,y,z);part.name=name;return part;
+  };
+  const coal=0x281f28, leather=0x793a23, strap=0x9b4d2b, sole=0x45272a,
+    gold=0xffb336,bronze=0xb86723,cloth=0x21525a,glove=0xcf7425,iron=0x444153,
+    cream=0xffebc3,white=0xfff3d4,skin=0xec8750;
+  // A loft follows a path of elliptical sections. Sloped sections shape the
+  // hanging cap, ears and beard without any frame-by-frame vertex deformation.
+  function loft(parent,rings,color,n=10){
+    const xyz=[],faces=rings.map(([x,y,z,rx,rz,angle=0])=>
+      Array.from({length:n},(_,i)=>{
+        const a=tau*(i+.5)/n,u=Math.sin(a)*rx;
+        return [x+u*Math.cos(angle),y+u*Math.sin(angle),z+rz*Math.cos(a)];
+      }));
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      for(let k=1;k<faces.length;k++){
+        const a=faces[k-1],b=faces[k];
+        xyz.push(...a[i],...a[j],...b[j],...a[i],...b[j],...b[i]);
+      }
+      const a=faces[0],b=faces.at(-1);
+      xyz.push(...a[j],...a[i],...rings[0].slice(0,3),...b[i],...b[j],...rings.at(-1).slice(0,3));
+    }
+    mesh(parent,triangles(xyz),color);
+  }
+  function gem(p,x,y,z,a,b,c,tint,detail=0){
+    const o=mesh(p,new T.IcosahedronGeometry(1,detail),tint,x,y,z);
+    o.scale.set(a,b,c);return o;
+  }
+  function stud(p,x,y,z,r=.034){
+    bar(p,[x,y,z],[x,y,z+.026],r,gold,6,r*.76);
+  }
+  const body=joint(root,'Coat',0,.57);
+  loft(body,[[0,-.14,0,.455,.37],[0,.035,0,.475,.394],[0,.39,0,.421,.323],[0,.562,0,.377,.28],[0,.68,0,.272,.219]],cloth,12);
+  loft(body,[[0,.106,0,.48,.393],[0,.238,0,.469,.376]],sole,12);
+  // Curved apron follows the belly. A narrow raised edge catches the firelight.
+  for(const [z,r,c] of [[.365,.008,strap],[.383,-.033,leather]]){
+    prism(body,[[-.35-r,-.297-r],[.35+r,-.297-r],[.297+r,.296+r],[-.297-r,.296+r]],.067,c,0,.166,z,.018);
+  }
+  for(const s of [-1,1]){
+    bar(body,[s*.27,.32,.42],[s*.295,.61,.175],.061,strap,7);
+    box(body,s*.27,.37,.434,.11,.155,.055,strap,.015);
+    stud(body,s*.27,.374,.461);
+    bar(body,[s*.295,.61,.175],[s*.24,.52,-.331],.057,strap,7);
+  }
+  box(body,0,.435,.447,.177,.177,.066,gold,.018).rotation.z=pi/4;
+  gem(body,0,.435,.496,.081,.086,.042,0x23b9a4);
+  // Box strapped to the back, visible from the player's elevated camera.
+  box(body,0,.252,-.43,.748,.51,.358,0x74391e,.037);
+  for(let i=-2;i<=2;i++)box(body,i*.14,.25,-.611,.135,.474,.023,i%2?strap:0x88431f,.008);
+  box(body,0,.531,-.437,.774,.104,.394,strap,.034);
+  for(const y of [.06,.429]){
+    box(body,0,y,-.444,.782,.077,.402,iron,.014);
+    for(const s of [-1,1]){
+      bar(body,[.38*s,y,-.55],[.407*s,y,-.55],.026,bronze,6);
+      bar(body,[.29*s,y,-.64],[.29*s,y,-.671],.022,bronze,6);
+    }
+  }
+  box(body,0,.42,-.654,.112,.156,.04,bronze,.011);
+  batch(body);
+
+  const head=joint(body,'Head',0,.72,.035);
+  loft(head,[[0,-.087,0,.246,.205],[0,.043,.014,.408,.327],[0,.259,0,.447,.383],
+    [0,.47,-.02,.432,.372],[0,.627,0,.315,.302]],skin,12);
+  const eyes=[],brows=[];
+  for(const s of [-1,1]){
+    // Pointed rim and recessed ear.
+    const ear=joint(head,'Ear'+s,s*.367,.151,.012);
+    ear.rotation.y=-s*.28;
+    const outline=[[-.044,.137],[.324,.215],[.202,.039],[.075,-.017],[-.031,.029]];
+    prism(ear,outline.map(([x,y])=>[x*s,y]),.095,skin,0,0,0,.014);
+    prism(ear,[[.035,.11],[.244,.168],[.1,.037]].map(([x,y])=>[x*s,y]),.014,0xc0593c,0,0,.062);
+    gem(head,s*.269,.20,.231,.156,.101,.105,0xec7343,1);
+    gem(head,s*.281,.065,.206,.112,.198,.119,cream);
+    loft(head,[[s*.162,-.103,.33,.034,.033],[s*.208,-.034,.326,.126,.103],
+      [s*.236,.102,.304,.136,.127],[s*.241,.171,.27,.083,.086]],0xf0d2a6,7);
+  }
+  loft(head,[[0,-.177,.403,.018,.023],[0,-.095,.414,.133,.09],[0,.021,.416,.188,.152],[0,.16,.347,.188,.128]],cream,8);
+  gem(head,0,.115,.441,.164,.055,.052,0x542620);
+  gem(head,0,.094,.455,.087,.024,.049,0xe09166);
+  for(const s of [-1,1]){
+    // Curl the tips of the moustache outward.
+    const curl=joint(head,'Whisker'+s);
+    loft(curl,[[.007,.196,.431,.055,.062,-1.38],[.117,.165,.472,.104,.096,-1.76],
+      [.229,.11,.441,.121,.108,-1.96],[.337,.109,.395,.079,.076,-1.53],
+      [.436,.166,.335,.015,.017,-.81]].map(([x,y,z,rx,rz,a])=>[s*x,y,z,rx,rz,s*a]),white,8);
+  }
+  gem(head,0,.257,.431,.151,.103,.126,0xf67a40,1);
+  // The cap folds through a half turn so its point hangs down beside one ear.
+  loft(head,[[0,.551,-.027,.462,.396],[.005,.758,-.062,.381,.322],
+    [-.058,.959,-.09,.256,.256,.41],[-.217,1.119,-.08,.176,.179,.92],
+    [-.438,1.124,-.024,.132,.128,1.91],[-.606,.991,.016,.093,.093,2.62],
+    [-.663,.845,.045,.041,.049,3.04]],0xc23523,12);
+  loft(head,[[0,.469,-.012,.457,.397],[0,.497,-.014,.504,.425],
+    [0,.642,-.031,.492,.426],[0,.687,-.051,.454,.385]],0xa8251e,12);
+  loft(head,[[0,.647,-.032,.49,.425],[0,.67,-.04,.476,.414]],0xdf4825,12);
+  batch(head);
+  for(const s of [-1,1]){
+    const eye=joint(head,'Eye'+s,s*.157,.32,.347);
+    eye.rotation.y=s*.305;
+    gem(eye,0,0,0,.054,.079,.04,0x281719,1);
+    gem(eye,-.012,.026,.038,.015,.016,.008,white);
+    batch(eye);eyes.push(eye);
+    const brow=joint(head,'Brow'+s,s*.188,.436,.346);
+    brow.rotation.y=s*.31;
+    prism(brow,[[-.115,-.036],[-.104,.025],[.046,.074],[.153,.043],[.174,-.039],[.05,-.008]].map(([x,y])=>[s*x,y]),.077,cream,0,0,0,.013);
+    batch(brow);brows.push(brow);
+  }
+  const pendant=joint(head,'GoldTassel',-.664,.84,.047);
+  const ring=mesh(pendant,new T.TorusGeometry(.046,.014,5,10),bronze,0,-.042,0);
+  ring.rotation.y=.68;
+  bar(pendant,[0,-.21,-.031],[0,-.21,.031],.157,bronze,12);
+  for(const s of [-1,1]){
+    bar(pendant,[0,-.21,.03*s],[0,-.21,.049*s],.15,gold,12,.14);
+    box(pendant,0,-.21,.051*s,.127,.127,.021,bronze,.009).rotation.z=pi/4;
+    box(pendant,0,-.21,.066*s,.096,.096,.017,0xffd35f,.007).rotation.z=pi/4;
+  }
+  batch(pendant);
+  const limbs=[];
+  function segment(name,r1,r2,color){
+    const node=joint(root,name);
+    bar(node,[0,0,0],[0,1,0],r1,color,9,r2);
+    return node;
+  }
+  for(const s of [-1,1]){
+    const upper=segment('Sleeve'+s,.178,.148,cloth);
+    bar(upper,[0,.73,0],[0,.93,0],.154,0x163944,9);
+    batch(upper);
+    const lower=segment('Gauntlet'+s,.181,.137,glove);
+    bar(lower,[0,.01,0],[0,.23,0],.186,0xf09a37,9,.17);
+    batch(lower);
+    const palm=joint(root,'Mitten'+s);
+    gem(palm,0,0,0,.155,.162,.173,glove,1);
+    gem(palm,-s*.094,.04,.066,.076,.089,.091,0xe58b2c,1);
+    batch(palm);
+    const leg=segment('Trousers'+s,.146,.13,coal);
+    const shin=segment('Boot'+s,.15,.132,leather);
+    bar(shin,[0,.06,0],[0,.33,0],.162,strap,10);
+    batch(shin);
+    const foot=joint(root,'Sole'+s);
+    box(foot,0,-.128,.066,.346,.096,.524,sole,.027);
+    box(foot,0,-.02,.066,.347,.201,.515,leather,.059);
+    box(foot,0,.069,-.039,.286,.167,.31,leather,.039);
+    batch(foot);
+    limbs.push({s,upper,lower,palm,leg,shin,foot});
+  }
+  const hammer=joint(root,'HelperHammer');
+  bar(hammer,[0,0,-.172],[0,0,.72],.052,strap,10);
+  for(const z of [-.15,.365])bar(hammer,[0,0,z],[0,0,z+.065],.071,gold,10);
+  box(hammer,0,0,.653,.264,.398,.279,iron,.026);
+  for(const s of [-1,1]){
+    box(hammer,0,s*.178,.653,.281,.036,.31,gold,.005);
+    box(hammer,0,s*.235,.653,.296,.093,.323,0xb7b4c3,.023);
+  }
+  batch(hammer);
+  // Short folding trestle lets a knee-high smith reach the anvil.
+  const step=joint(root,'FoldingStep');
+  for(const s of [-1,1]){
+    for(const t of [-1,1])bar(step,[s*.355,.015,t*.274],[-s*.355,.92,t*.274],.053,strap,7);
+    bolt(step,s);
+  }
+  function bolt(part,s){bar(part,[0,.465,s*.302],[0,.465,s*.333],.064,gold,8);}
+  box(step,0,.95,0,.9,.1,.69,leather,.026);batch(step);
+  const pot=joint(root,'Crucible');
+  const profile=[[0,-.236],[.314,-.236],[.468,.184],[.415,.184],[.319,-.08],[0,-.08]];
+  mesh(pot,new T.LatheGeometry(profile.map(pair=>new T.Vector2(...pair)),12),0x37313e);
+  mesh(pot,new T.LatheGeometry([[.442,.14],[.493,.16],[.493,.215],[.47,.245],[.406,.245],[.4,.16]].map(pair=>new T.Vector2(...pair)),12),0xc17c38);
+  for(const s of [-1,1]){
+    bar(pot,[s*.39,.055,0],[s*.568,.054,0],.043,iron);
+    bar(pot,[s*.568,.054,0],[s*.426,-.089,-.733],.044,iron);
+    bar(pot,[s*.502,-.018,-.348],[s*.426,-.089,-.733],.064,strap);
+  }
+  batch(pot);
+  const molten=joint(pot,'MoltenMetal');
+  cyl(molten,0,.19,0,.4,.4,.02,w.flat(0xffb920));
+  cyl(molten,0,.203,.04,.327,.34,.012,w.flat(0xffe06a));
+  batch(molten);
+  const stream=segment('MoltenStream',.071,.043,w.flat(0xffc42a));
+  const pieces=Array.from({length:5},(_,i)=>{
+    const m=mesh(root,new T.DodecahedronGeometry(.212,0),new T.MeshStandardMaterial({flatShading:true}));
+    m.name='Ore'+i;return m;
+  });
+  const itemColors=new Map([['iron',0x9fb5cb],['flux',0xeee7d8],['charcoal',0x383445],['nickel',0xd4c889]]);
+  for(const entry of window.ForgeBalance?.ores||[])itemColors.set(entry.id,entry.color);
+  root.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+  const up=V(0,1,0);
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const smooth=(a,b,v)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u);};
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const basis=new T.Matrix4(),right=V(1,0,0),forward=V(0,0,1);
+  function span(o,a,b){
+    const delta=b.clone().sub(a);
+    o.position.copy(a);
+    o.scale.y=Math.max(.0001,delta.length());
+    // Keep the seam parallel to the elbow hinge. The shortest rotation
+    // from +Y flips when a walking leg points straight down.
+    delta.normalize();
+    const zDir=V().crossVectors(Math.abs(delta.x)>.995?forward:right,delta).normalize();
+    const xDir=V().crossVectors(delta,zDir);
+    o.quaternion.setFromRotationMatrix(basis.makeBasis(xDir,delta,zDir));
+  }
+  // The wrist follows the grip and the elbow bends away from the apron.
+  function bend(a,b,from,to,pole,len){
+    const axis=to.clone().sub(from),d=axis.length();
+    axis.normalize();
+    const h=Math.sqrt(Math.max(.0009,len*len-d*d*.25));
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    const mid=from.clone().lerp(to,.5).addScaledVector(pole,h);
+    span(a,from,mid);span(b,mid,to);
+  }
+  // The visibility flag skips draws and ray tests in the workshop. The
+  // matching scale also animates in glTF viewers with no visibility tracks.
+  const on=(obj,shown)=>{obj.visible=!!shown;obj.scale.setScalar(shown?1:0);};
+  const at=(node,x,y,z)=>V(x,y,z).applyQuaternion(node.quaternion).add(node.position);
+  function animate(p,t){
+    const {action,progress:u=0,yaw=0,x=0,z=0,items=[],reactionProgress:r=0}=p;
+    root.position.set(x,0,z);root.rotation.y=yaw;
+    const target=p.target?V(p.target.x-x,p.target.y,p.target.z-z).applyAxisAngle(up,-yaw):V(0,1.35,1.15);
+    const gait=p.walkBlend??(action==='walk'?1:0);
+    const phase=(p.walkDistance??(t*(p.speed||2.4)))*tau/1.28;
+    const sway=Math.sin(phase)*gait,bob=Math.sin(t*tau/4),breath=.014*bob;
+    const strike=action==='strike',smith=action==='ready'||strike;
+    const contact=strike?smooth(.035,.32,u)*(1-smooth(.34,.99,u)):0;
+    const windup=strike?Math.sin(pi*clamp(u/.26)):0;
+    const effort=action==='pour'?smooth(.04,.41,u)*(1-smooth(.76,1,u)):0;
+    const collecting=action==='pick'||action==='lift',leaving=action==='load'||action==='place';
+    const grasp=collecting?smooth(0,.51,u)*(1-smooth(.56,.99,u)):
+      leaving?smooth(.02,.67,u)*(1-smooth(.79,.99,u)):0;
+    const transitioning=collecting||leaving, vessel=action==='lift'||action==='place'||!!p.pot||action==='pour';
+    const working=transitioning||vessel||items.length>0;
+    const hold=working?(collecting?smooth(0,.41,u):leaving?1-smooth(.8,1,u):1):0;
+    const lean=grasp*clamp(1.4-target.y,0,1);
+    const high=clamp(target.y-1.19,0,1.72);
+    // The little folding stand follows both boots. At a high station, raise
+    // the stand before the pour so the wrists can roll over the rim.
+    const rise=Math.max((p.platform??(smith?1:0))*1.18,
+      grasp*high,effort*clamp(target.y-.48,0,1.6));
+    // Spring up off the toes as the arm straightens for a high blow.
+    const dip=.19*lean-.125*contact;
+    body.position.set(.041*sway,.57+rise+breath+.059*gait*Math.abs(Math.sin(phase))-dip,.144*grasp+.19*contact);
+    body.rotation.set(.68*lean+.21*contact-.09*hold-.08*effort+.025*bob,-.13*sway-.21*contact,-.069*sway);
+    step.visible=rise>.003;
+    step.scale.set(step.visible?.99:0,Math.max(.0001,rise),step.visible?.99:0);
+    const nod=p.reaction==='nod'?Math.sin(r*tau)*Math.sin(r*pi):0;
+    const no=p.reaction==='shake'?Math.sin(r*tau*2)*Math.sin(pi*r):0;
+    head.rotation.set(-.115-(p.lookUp||0)+.24*lean-.13*contact+.44*nod+.025*bob+.21*effort+(smith?.2:0),
+      no*.45+.063*Math.sin(t*pi/2)-.077*sway+(p.lookYaw||0),.09*sway+.08*effort);
+    pendant.rotation.set(.11+.25*sway+.42*contact,-.1,.26*sway-.16-.35*no+.146*bob);
+    const blink=1-smooth(.023,.091,Math.abs((t+.25)%4-2));
+    for(let k=0;k<2;k++){
+      eyes[k].scale.y=Math.max(.065,1-Math.max(blink,contact,effort*.76));
+      brows[k].rotation.z=(k?1:-1)*(.075+.26*contact+.07*effort);
+      brows[k].position.y=.435+.033*nod+(k===0?.028*bob:0);
+    }
+    const bring=V(.02*sway,1.03+breath+.065*gait*Math.abs(Math.sin(phase)),vessel?.97:.706);
+    const grip=bring.clone().lerp(target,grasp);
+    // Keep the first pieces tucked against the apron while the other
+    // mitten reaches for the next ore. Only the new piece changes hands.
+    const prior=action==='pick'?Math.max(0,items.length-(u>=.55?1:0)):0;
+    const cradle=bring.clone().add(V(.18*grasp,rise-.12*lean,-.062*grasp));
+    if(action==='load')grip.y+=.37*grasp*(1-smooth(.65,.78,u));
+    if(action==='lift'||action==='place')grip.y+=.22*Math.sin(pi*grasp)*Math.min(1,high*2);
+    const pourPose=V(target.x,target.y+.716,Math.max(.91,target.z-.344));
+    grip.lerp(pourPose,effort);
+    pot.position.copy(grip);
+    pot.rotation.x=1.25*effort;
+    on(pot,!!p.pot);
+    const hot=['carrying','molten'].includes(p.pot?.stage);
+    on(molten,hot);
+    on(stream,hot&&effort>.65&&u<.79);
+    if(stream.scale.x){
+      const lip=at(pot,0,.21,.453);
+      span(stream,lip,target);
+      stream.scale.x=stream.scale.z=smooth(.65,.95,effort);
+    }
+    const ore=p.pot?.oreTypes||items;
+    for(let i=0;i<pieces.length;i++){
+      const piece=pieces[i],visible=!!ore[i]&&!hot;
+      on(piece,visible);
+      if(!visible)continue;
+      if(piece.userData.ore!==ore[i]){
+        piece.material.color.set(itemColors.get(ore[i])||0x9cb1c6);
+        piece.userData.ore=ore[i];
+      }
+      const mult=ore.length===1?1:.717;
+      piece.scale.setScalar(mult);
+      piece.rotation.set(i*.38,.236+i*.72,-.08+.08*i);
+      piece.position.copy(i<prior?cradle:grip).add(V(ore.length===1?0:i===4?0:(i%2-.5)*.273,
+        (vessel?.15:0)+(i===4?.205:0),ore.length<=2?0:i===4?0:i<2?-.113:.12));
+    }
+    on(hammer,smith);
+    const start=V(-.623,rise+1.456+.022*bob+.14*windup,.474);
+    const angle=mix(-1.07-.41*windup,0,contact);
+    // Turn the mallet across the body, keeping the fist beside the beard.
+    // Backsolve from its striking face, including for rotated anvils.
+    hammer.rotation.set(angle,.18+.44*contact,0,'YXZ');
+    const point=target.clone().sub(V(0,-.282,.653).applyQuaternion(hammer.quaternion));
+    hammer.position.copy(start.lerp(point,contact));
+    for(const limb of limbs){
+      const {s,foot,leg,shin,palm,upper,lower}=limb;
+      const lift=Math.max(0,-s*Math.sin(phase))*gait;
+      foot.position.set(s*.228,.176+rise+.191*lift+.078*contact,s*.298*Math.cos(phase)*gait-.04);
+      foot.rotation.set(lift*.39+.27*contact,-s*.113,0);
+      const hip=at(body,s*.202,.04,-.021);
+      bend(leg,shin,hip,foot.position,V(.28*s,0,1),.226);
+      const shoulder=at(body,s*.358,.477,0);
+      const hand=V(s*(.57-.052*gait),rise+.696+breath+.051*Math.abs(sway),.213-s*.305*gait*Math.cos(phase));
+      if(working){
+        const dest=vessel?at(pot,s*(.487+.055*effort),-.024+.049*effort,-.442+.272*effort):
+          grip.clone().add(V(s*(items.length>1?.323:.244),-.025,-.063));
+        if(prior&&s>0)hand.copy(cradle).add(V(.258,-.046,0));
+        else if(prior)hand.copy(bring).add(V(-.285,-.025,0)).lerp(dest,hold);
+        else hand.lerp(dest,hold);
+      }
+      if(smith){
+        if(s<0)hand.copy(hammer.position);
+        else hand.add(V(.084,.17+.09*windup,-.19*contact));
+      }
+      palm.position.copy(hand);
+      palm.rotation.set(-.31*hold+.39*effort,0,s*.27*(1-hold));
+      bend(upper,lower,shoulder,hand,V(s*.8,-1,-.62),.30);
+    }
+  }
+  return {root,animate};
 };
 })(THREE);
 
@@ -6581,7 +7185,8 @@ window.buildStations = function buildStations(w, world) {
     for(const mold of molds){
       if(!mold.root.visible)continue;
       const work=jobs[mold.id];
-      pour(time,mold,work,colors?colors(work.ore,work):color,mold===latest);
+      // The helper already has the real pot in its hands during this pour.
+      pour(time,mold,work,colors?colors(work.ore,work):color,mold===latest&&!work.gnomePour);
     }
     quench(time,jobs.tank);
   }
@@ -7208,6 +7813,456 @@ if(root)root.ForgeWalk=api;
 
 </script>
 <script>
+// A single physical helper. Equipment, workpieces and material IDs belong to
+// the same field as the player. Only the helper's hands persist across travel.
+(function(root){
+  'use strict';
+  const Layout=root?root.ForgeLayout:require('./layout.js');
+  const Materials=root?root.ForgeMaterials:require('./materials.js');
+  const Balance=root?root.ForgeBalance:require('./balance.js');
+  const ores=new Set(Balance.ores.map(o=>o.id));
+  const additives=new Set(['charcoal','flux','nickel']);
+  const skills={load:'gnomeLoad',pour:'gnomePour',strike:'gnomeStrike'};
+  const distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+  // Walking uses the actual furniture contours. Cache them until a station
+  // moves, including the temporary removal during placement.
+  function createNavigator(layout){
+    const poses={},stride=.28,feet=.26;
+    let obstacles=[];
+    function refresh(){
+      let changed=false;
+      for(const id of layout.ids){
+        const pose=layout.present(id)?layout.pose(id):null;
+        if(poses[id]!==pose){poses[id]=pose;changed=true;}
+      }
+      if(changed)obstacles=layout.ids.flatMap(id=>poses[id]?layout.parts(id):[]);
+    }
+    const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+    const open=(x,z,r=feet)=>x>=-8.1&&x<=8.1&&z>=Layout.front&&z<=9.84+layout.extension&&
+      !Layout.fixedTop(x,z,r,true)&&!obstacles.some(b=>Layout.contains(b,x,z,r));
+    function valid(x,z){refresh();return open(x,z);}
+    function segment(a,b){
+      // A small extra margin keeps smoothed paths off rounded corners
+      // between consecutive samples.
+      const n=Math.ceil(distance(a,b)/.08);
+      for(let i=1;i<n;i++)if(!open(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,feet+.005))return false;
+      return open(b.x,b.z);
+    }
+    function clear(a,b){refresh();return open(a.x,a.z)&&segment(a,b);}
+    function safe(p){
+      refresh();
+      const x=Math.max(-8.1,Math.min(8.1,p.x)),z=Math.max(Layout.front,Math.min(9.84+layout.extension,p.z));
+      if(open(x,z))return {x,z};
+      for(let r=.1;r<38;r+=.1)for(let j=0;j<32;j++){
+        const a=j*Math.PI/16,u=x+r*Math.sin(a),v=z+r*Math.cos(a);
+        if(open(u,v))return {x:u,z:v};
+      }
+      return {x:0,z:5};
+    }
+    function approach(from,target,radius,preferred=null){
+      if(!valid(from.x,from.z))return null;
+      const reach=Math.min(2.45,radius+1.2);
+      const blockers=obstacles.filter(b=>!Layout.contains(b,target.x,target.z,.12));
+      function canReach(p){
+        const d=distance(p,target);
+        if(d>reach)return false;
+        for(let t=.16;t<d-.1;t+=.16){
+          const x=p.x+(target.x-p.x)*t/d,z=p.z+(target.z-p.z)*t/d;
+          if(blockers.some(b=>Layout.contains(b,x,z)))return false;
+        }
+        return true;
+      }
+      const d=distance(from,target)||1;
+      const direct=preferred||{x:target.x+(from.x-target.x)*radius/d,z:target.z+(from.z-target.z)*radius/d};
+      if(canReach(direct)&&segment(from,direct))return distance(from,direct)<.05?[]:[direct];
+
+      // Search only the connected floor. A short queue of adjacent steps
+      // allows us to walk round a corner even when the nearest face is blocked.
+      const queue=[{x:from.x,z:from.z,steps:0}],seen=new Set([0]);
+      const steps=[[stride,0],[0,stride],[-stride,0],[0,-stride]];
+      let goal=null,score=Infinity;
+      for(let i=0;i<queue.length;i++){
+        const p=queue[i];
+        if(canReach(p)){
+          const offset=preferred?distance(p,preferred):Math.abs(distance(p,target)-radius);
+          const cost=offset+.012*p.steps;
+          if(cost<score){goal=p;score=cost;}
+          if(preferred&&offset<.44&&canReach(preferred)&&segment(p,preferred)){
+            goal={...preferred,prev:p};break;
+          }
+        }
+        for(const [dx,dz] of steps){
+          const x=p.x+dx,z=p.z+dz;
+          const key=Math.round((x-from.x)/stride)+128*Math.round((z-from.z)/stride);
+          if(seen.has(key))continue;
+          if(open(x,z)){
+            if(!segment(p,{x,z}))continue;
+            queue.push({x,z,prev:p,steps:p.steps+1});
+          }
+          seen.add(key);
+        }
+      }
+      if(!goal)return null;
+      // Pull the path taut, keeping just the corners with a clear line of travel.
+      const path=[];
+      for(let p=goal;p.prev;p=p.prev)path.push({x:p.x,z:p.z});
+      const route=[];
+      let start=from;
+      while(path.length){
+        const at=path.findIndex(p=>segment(start,p));
+        if(at<0)return null;
+        start=path[at];route.push(start);path.length=at;
+      }
+      return route;
+    }
+    return {valid,clear,safe,approach};
+  }
+
+  function create(game,layout,jobs,drops,held,raw){
+    const s=game.state,rank=key=>s.ranks[skills[key]]||0;
+    const unlocked=()=>!!(rank('load')||rank('pour')||rank('strike'));
+    const enabled={load:false,pour:false,strike:false};
+    const hasStand=()=>layout.present('crucible');
+    const onStand=()=>hasStand()&&!s.crucible.away;
+    const vacant=()=>onStand()&&!s.crucible.oreUnits&&!s.crucible.additiveUnits;
+    const canPlace=()=>layout.present('furnace')&&!jobs.furnace;
+    const smithing=()=>enabled.strike&&layout.present('anvil')&&s.stage==='forging'&&s.hits<game.stats().bestHits;
+    const castable=id=>layout.type(id)==='mold'&&layout.present(id)&&!jobs[id];
+    const freeMold=()=>layout.ids.some(castable);
+    const nav=createNavigator(layout);
+    const pose={x:2.55,z:2.48,yaw:0,walkDistance:0,action:'idle',progress:0,
+      target:null,items:[],pot:null,pickPot:null,pickItems:[],reaction:'',reactionProgress:0,ready:false};
+    const cargo=[];
+    let recipe=[],batch=[],packed='',task=null,poll=0;
+    // A recipe is an ordered sample, not a request to fill all available slots.
+    function validRecipe(types){
+      if(!Array.isArray(types)||!types.length||types.length>5)return false;
+      const count=types.filter(t=>ores.has(t)).length;
+      return count>0&&count<=game.stats().capacity&&types.length-count<=1&&
+        types.every(t=>ores.has(t)||additives.has(t));
+    }
+    const potKey=()=>JSON.stringify([s.crucible.oreIds,s.crucible.oreTypes,s.crucible.additiveIds,s.crucible.additive]);
+    function returnCargo(toDelivery=false){
+      for(const {id,uid,zone,x,z} of cargo){
+        if(!toDelivery&&zone==='stock')Materials.put(s,'stock',id,x,z,uid);
+        else if(!Materials.put(s,'delivery',id,undefined,undefined,uid))Materials.put(s,'stock',id,x,z,uid);
+      }
+      batch=[];cargo.length=0;pose.items=[];
+    }
+    if(raw){
+      if(Number.isFinite(raw.x)&&Number.isFinite(raw.z)&&nav.valid(raw.x,raw.z)){
+        pose.x=raw.x;pose.z=raw.z;
+      }
+      if(Number.isFinite(raw.yaw))pose.yaw=raw.yaw;
+      if(validRecipe(raw.recipe))recipe=[...raw.recipe];
+      for(const key of Object.keys(enabled))enabled[key]=!!rank(key)&&raw.enabled?.[key]===true;
+      if(!recipe.length)enabled.load=false;
+      if(Array.isArray(raw.cargo))for(const item of raw.cargo.slice(0,5)){
+        // A legacy floor drop can carry zero until it returns to inventory.
+        // Only positive ids refer to unique physical pieces.
+        if(!item||!Number.isSafeInteger(item.uid)||item.uid<0)continue;
+        if(item.uid&&(cargo.some(c=>c.uid===item.uid)||s.materials.some(c=>c.uid===item.uid)))continue;
+        const id=ores.has(item.id)||additives.has(item.id)?item.id:game.starter.id;
+        cargo.push({id,uid:item.uid,zone:item.zone,x:item.x,z:item.z});
+      }
+      pose.items=cargo.map(m=>m.id);
+      if(validRecipe(raw.batch)&&cargo.every((m,i)=>raw.batch[i]===m.id))batch=[...raw.batch];
+      if(cargo.length&&!batch.length)returnCargo();
+      if(raw.packed===potKey())packed=raw.packed;
+      // The player's hand and placed/dropped vessels take precedence over
+      // stale helper data. Never restore a second crucible.
+      if(!s.crucible.away&&['loaded','emptyPot','carrying'].includes(raw.pot?.stage)){
+        const pot=game.readWork(raw.pot);
+        if(['loaded','emptyPot','carrying'].includes(pot.stage)){
+          pose.pot=pot;s.crucible.away=true;
+        }
+      }
+      if(!unlocked())reset();
+      else if(!enabled.load&&cargo.length)returnCargo(true);
+    }
+    function save(){
+      if(!unlocked())return null;
+      return {x:pose.x,z:pose.z,yaw:pose.yaw,enabled:{...enabled},recipe:[...recipe],batch:[...batch],
+        packed,cargo:cargo.map(v=>({...v})),pot:pose.pot&&{...pose.pot,oreTypes:[...pose.pot.oreTypes]}};
+    }
+    function react(ok){
+      pose.reaction=ok?'nod':'shake';
+      pose.reactionProgress=0;
+      // Let an idle helper acknowledge the player before turning away.
+      poll=pose.action==='idle' ? .55 : 0;
+      return {ok};
+    }
+    function command(){
+      const key=held()==='hammer'?'strike':['loaded','emptyPot','carrying'].includes(s.stage)?'pour':
+        s.stage==='ore'?'load':'';
+      if(!key||!rank(key)||key==='load'&&!validRecipe(s.rawTypes))return react(false);
+      if(key==='load')recipe=[...s.rawTypes];
+      enabled[key]=true;
+      return react(true);
+    }
+    function toggle(key){
+      if(!Object.hasOwn(enabled,key)||!rank(key)||key==='load'&&!recipe.length)return react(false);
+      enabled[key]=!enabled[key];
+      // The menu saves immediately while simulation is paused. Cancel only
+      // uncommitted material handling; never undo a charge already in the pot.
+      if(key==='load'&&!enabled.load){
+        if(task?.action==='pick'||task?.action==='load')finish();
+        returnCargo(true);
+      }
+      if(key==='strike'&&!enabled.strike)pose.ready=false;
+      return react(true);
+    }
+
+    function station(id){
+      const at=(x,y,z)=>({...layout.world(id,x,z),y});
+      switch(id){
+        case 'anvil':return at(-.3,2.936,2.623);
+        case 'furnace':return at(-2.81,2.08,-.96);
+        case 'crucible':return at(-4.45,2.02,-.61);
+        default:return at(1.1,1.92,-2.25+.14*Layout.moldScale);
+      }
+    }
+    function position(item){
+      if(item.zone==='delivery'){
+        const d=Layout.stall.delivery;
+        return {x:d.x+item.x,z:d.z+item.z,y:d.y+item.y};
+      }
+      if(item.zone==='stock'){
+        const b=Materials.basket,u=Math.cos(b.yaw),v=Math.sin(b.yaw);
+        const p=layout.world('stock',b.x+u*item.x+v*item.z,b.z-v*item.x+u*item.z);
+        return {...p,y:b.y+item.y};
+      }
+      return {x:item.x,y:item.y,z:item.z};
+    }
+    // Count a whole batch before debiting any piece. An item picked up by the
+    // player during travel invalidates the task; it is never charged twice.
+    function sources(types){
+      const pool=s.materials.filter(p=>p.zone==='delivery'||layout.present('stock'));
+      for(const [key,b] of Object.entries(drops)){
+        const id=jobs[key]?.rawTypes?.[0];
+        if(b.rest&&id)pool.push({...b,key,id,uid:jobs[key].rawId,zone:'floor'});
+      }
+      let first;
+      for(const id of types){
+        const i=pool.findIndex(p=>p.id===id);
+        if(i<0)return null;
+        const piece=pool.splice(i,1)[0];
+        first||=piece;
+      }
+      return first;
+    }
+    function takeMaterial(item){
+      const {id,uid,zone,key,x,z}=item;
+      if(zone==='floor'){
+        delete jobs[key];delete drops[key];
+      }else if(!Materials.take(s,zone,id,uid))return;
+      cargo.push({id,uid,zone,x,z});
+      pose.items=cargo.map(m=>m.id);
+    }
+    function load(){
+      const bundle=game.readWork({});
+      game.setRawIds(bundle,cargo.map(m=>m.uid),pose.items);
+      const {event}=game.actAsHelper(bundle,'crucible');
+      if(!event.ok){returnCargo();return;}
+      cargo.length=0;batch=[];pose.items=[];packed=potKey();
+    }
+    function lift(source){
+      if(source==='crucible'){
+        const result=game.actAsHelper(game.readWork({}),'crucible');
+        if(result.event.ok)pose.pot=result.work;
+      }else{
+        const w=jobs[source];
+        if(w.stage==='molten'){w.stage='carrying';w.timer=0;}
+        pose.pot=w;
+        delete jobs[source];delete drops[source];
+      }
+    }
+    function place(id){
+      const {event,work}=game.actAsHelper(pose.pot,id);
+      if(!event.ok)return;
+      if(id==='furnace'){jobs.furnace=work;packed='';}
+      pose.pot=null;
+    }
+    function pour(id){
+      const {event,work}=game.actAsHelper(pose.pot,'mold');
+      if(!event.ok)return;
+      jobs[id]=event.cast||work;
+      jobs[id].gnomePour=true;
+      pose.pot=event.cast?work:game.readWork({stage:'emptyPot'});
+      s.crucible.away=true;
+    }
+
+    function finish(){
+      task=null;pose.action='idle';pose.progress=0;pose.ready=false;
+      pose.pickItems=[];pose.pickPot=null;pose.target=null;
+    }
+    function reset(){
+      // Return only what has actually left its source. A completed pour
+      // belongs to the mold, even if its animation is still running.
+      finish();
+      returnCargo();
+      if(pose.pot)place('crucible');
+      for(const key of Object.keys(enabled))enabled[key]=false;
+      recipe=[];packed='';poll=0;
+      pose.reaction='';pose.reactionProgress=0;
+    }
+    function start(action,target,valid,commit,options={}){
+      const radius=options.radius||1.08;
+      let path=nav.approach(pose,target,radius,options.preferred);
+      if(!path&&options.fallback)path=nav.approach(pose,options.fallback,radius);
+      if(!path)return false;
+      task={action,path,valid,commit,done:false};
+      pose.target=target;pose.progress=0;pose.ready=false;
+      pose.action=path.length?'walk':action;
+      pose.pickItems=options.items||[];
+      pose.pickPot=options.pot||null;
+      return true;
+    }
+    function stationTask(action,id,valid,commit,options){
+      const original=layout.pose(id);
+      // Leave enough room for the bowl and two grips between the stand
+      // and the helper. The anvil has its own approach on the far side.
+      const radius=action==='load'?1.19:action==='pour'?1.42:1.39;
+      return start(action,station(id),()=>layout.pose(id)===original&&valid(),commit,{radius,...options});
+    }
+    function fetchPot(id,valid){
+      const pot=id==='crucible'?s.crucible:jobs[id];
+      const same=()=>pot===(id==='crucible'?s.crucible:jobs[id])&&valid();
+      if(drops[id]){
+        const body=drops[id];
+        return start('lift',{x:body.x,y:body.y,z:body.z},()=>body===drops[id]&&body.rest&&same(),()=>lift(id),{pot});
+      }
+      return stationTask('lift',id,same,()=>lift(id),{pot});
+    }
+    function fetchMaterial(piece){
+      const target=position(piece);
+      return start('pick',target,()=>{
+        if(!enabled.load||!vacant()||smithing())return false;
+        const current=sources(batch.slice(cargo.length));
+        return current&&current.uid===piece.uid&&current.key===piece.key&&distance(position(current),target)<.02;
+      },()=>takeMaterial(piece),{items:[piece.id],fallback:piece.zone==='delivery'?Layout.stall.delivery:null});
+    }
+    // Finish the current pour before switching to smithing. An explicit stop
+    // cancels uncommitted pours, matching a reload with pouring disabled.
+    // When a player intervenes we recheck the actual source and destination.
+    function plan(){
+      if(pose.pot){
+        if(!smithing()&&pose.pot.stage==='carrying'&&enabled.pour){
+          const molds=layout.ids.filter(castable)
+            .sort((a,b)=>distance(pose,station(a))-distance(pose,station(b)));
+          for(const mold of molds){
+            if(stationTask('pour',mold,()=>castable(mold)&&enabled.pour&&
+              (pose.action==='pour'||!smithing()),()=>pour(mold)))return;
+          }
+        }
+        if(!smithing()&&pose.pot.stage==='loaded'&&enabled.load&&canPlace()&&
+           stationTask('place','furnace',()=>canPlace()&&enabled.load&&!smithing(),()=>place('furnace')))return;
+        if(hasStand())stationTask('place','crucible',hasStand,()=>place('crucible'));
+        return;
+      }
+      if(cargo.length&&(!enabled.load||!vacant()||smithing()))returnCargo();
+      if(smithing()){
+        stationTask('ready','anvil',smithing,null,{radius:1.34,preferred:layout.world('anvil',-.91,1.45)});
+        return;
+      }
+      if(enabled.pour&&hasStand()){
+        if(jobs.furnace?.stage==='molten'&&layout.present('furnace')){
+          fetchPot('furnace',()=>enabled.pour&&!smithing()&&jobs.furnace.stage==='molten');
+          return;
+        }
+        if(onStand()&&s.crucible.stage==='molten'&&freeMold()){
+          fetchPot('crucible',()=>enabled.pour&&!smithing()&&onStand()&&s.crucible.stage==='molten'&&freeMold());
+          return;
+        }
+      }
+      if(!enabled.load||!hasStand())return;
+      if(!onStand()){
+        const empty=Object.keys(jobs).find(id=>jobs[id].stage==='emptyPot'&&
+          (id==='furnace'?layout.present(id):drops[id]?.rest));
+        if(empty&&sources(recipe))fetchPot(empty,()=>enabled.load&&!smithing()&&jobs[empty].stage==='emptyPot'&&sources(recipe));
+        return;
+      }
+      if(packed!==potKey())packed='';
+      if(packed&&s.crucible.stage!=='molten'&&s.crucible.ready&&canPlace()){
+        fetchPot('crucible',()=>enabled.load&&!smithing()&&onStand()&&packed===potKey()&&canPlace());
+        return;
+      }
+      if(!vacant())return;
+      if(!cargo.length)batch=recipe.slice();
+      if(cargo.length===batch.length){
+        stationTask('load','crucible',()=>enabled.load&&vacant()&&!smithing(),load);
+        return;
+      }
+      const next=sources(batch.slice(cargo.length));
+      if(!next||!fetchMaterial(next))returnCargo();
+    }
+    function face(target,dt){
+      if(!target||distance(pose,target)<.001)return;
+      const delta=Math.atan2(target.x-pose.x,target.z-pose.z)-pose.yaw;
+      pose.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-18*dt));
+    }
+    function hit(){
+      if(!pose.ready)return;
+      pose.action='strike';pose.progress=0;
+    }
+    function tick(dt,player){
+      if(!unlocked()||dt<=0)return false;
+      if(pose.reaction){
+        pose.reactionProgress=Math.min(1,pose.reactionProgress+dt/.65);
+        if(pose.reactionProgress>=1)pose.reaction='';
+      }
+      if(pose.action==='strike'){
+        pose.progress=Math.min(1,pose.progress+dt/.42);
+        if(pose.progress<1)return false;
+        pose.action='ready';pose.progress=0;
+      }
+      if(layout.carrying||!nav.valid(pose.x,pose.z)){
+        finish();poll=0;
+        if(layout.carrying)return false;
+        Object.assign(pose,nav.safe(pose));
+      }
+      if(task&&!task.done&&!task.valid())finish();
+      const previous=cargo.length;
+      if(!task){
+        if((poll-=dt)>0){face(player,dt);return false;}
+        plan();
+        if(!task){poll=.24;face(player,dt);return previous!==cargo.length;}
+      }
+      if(task.path.length){
+        const to=task.path[0],length=distance(pose,to);
+        if(!nav.clear(pose,to)){finish();return previous!==cargo.length;}
+        const step=Math.min(length,game.stats().gnomeMove*dt);
+        face(to,dt);
+        if(length){
+          pose.x+=(to.x-pose.x)*step/length;
+          pose.z+=(to.z-pose.z)*step/length;
+          pose.walkDistance+=step;
+        }
+        if(step>=length)task.path.shift();
+        return previous!==cargo.length;
+      }
+      face(pose.target,dt);
+      pose.action=task.action;
+      if(task.action==='ready'){pose.ready=true;return previous!==cargo.length;}
+      pose.progress=Math.min(1,pose.progress+dt*game.stats().gnomeWork/Balance.values.gnomeWorkTime);
+      const collecting=task.action==='pick'||task.action==='lift';
+      const transfer=!task.done&&pose.progress>=(collecting ? .55 : .78);
+      if(transfer){
+        task.done=true;task.commit();
+        pose.pickItems=[];pose.pickPot=null;
+      }
+      if(pose.progress===1)finish();
+      return transfer||previous!==cargo.length;
+    }
+    return {pose,enabled,get unlocked(){return unlocked();},get recipe(){return recipe;},command,toggle,tick,hit,reset,save};
+  }
+  const api={create};
+  if(typeof module!=='undefined')module.exports=api;
+  if(root)root.ForgeGnomeWorker=api;
+})(typeof window==='undefined'?null:window);
+
+</script>
+<script>
 // One hand, independent workpieces. Only the held item (or the one being struck)
 // occupies game.state. Each station and each loose piece keeps its own work data.
 (function(root,physics){
@@ -7234,14 +8289,21 @@ if(root)root.ForgeWalk=api;
     const layout=(root?root.ForgeLayout:require('./layout.js')).create(raw?.layout,{
       fresh:!!s.tutorial.step,extension:game.stats().extension
     });
-    // An existing workshop already owns the right to use its installed or stored tools.
-    for(const id of ['stock','tank'])if(layout.owned(id))s.ranks[id+'Unlock']=1;
+    // Legacy workshops receive free permits for tools they already own.
+    // After a deliberate tree reset ownership and unlocks are independent.
+    if(!s.upgradesReset)for(const id of ['stock','tank']){
+      const key=id+'Unlock';
+      if(layout.owned(id)&&!s.ranks[key]){
+        s.ranks[key]=1;
+        s.upgradePaid[key+':0']=0;
+      }
+    }
     // The furniture record is authoritative for old saves as well as new purchases.
     s.tankOwned=layout.owned('tank');
     s.tankInstalled=s.tankOwned && (s.tankInstalled || layout.present('tank'));
     const type=layout.type;
     const startPose=s.tutorial.step===1?{x:0,z:5.06,yaw:0,pitch:-.55}:undefined;
-    const hasWork=()=>Object.keys(jobs).length>0;
+    const hasWork=()=>Object.keys(jobs).length>0||gnome.pose.items.length>0||!!gnome.pose.pot;
     let seq=0;
     function nextId(){while(jobs['piece'+(++seq)]){}return 'piece'+seq;}
     function store(id){
@@ -7253,6 +8315,7 @@ if(root)root.ForgeWalk=api;
     }
     for(const [id,work] of Object.entries(raw?.jobs||{})){
       const w=game.readWork(work);
+      if(w.stage==='casting'&&work.gnomePour===true)w.gnomePour=true;
       if(isPiece(id)&&portable.includes(w.stage)){
         const body=physics.restore(raw.drops?.[id],'work',layout);
         if(body){
@@ -7327,6 +8390,33 @@ if(root)root.ForgeWalk=api;
     }
     const {update,objective}=(root?root.ForgeGuide:require('./guide.js')).create(game,layout,jobs,drops,held);
     const equipment=(root?root.ForgeEquipment:require('./equipment.js')).create(game,layout,drops,held,update);
+    const gnome=(root?root.ForgeGnomeWorker:require('./gnome-worker.js')).create(game,layout,jobs,drops,held,raw?.gnome);
+    function resetUpgrades(){
+      const result=game.resetUpgrades();
+      if(!result.ok)return result;
+      gnome.reset();
+      for(const work of Object.values(jobs)){
+        work.gnomeProgress=0;
+        work.feverSwing=false;
+      }
+      const extension=game.stats().extension;
+      if(layout.extension>extension){
+        // Include a moving station in layout repair so cancelling its move
+        // can never return it to a bay that no longer exists.
+        const moving=layout.source==='move'&&layout.carrying;
+        if(moving)layout.cancel();
+        layout.setExtension(extension);
+        if(moving)layout.begin(moving);
+        // Saving is immediate, before the next physics step can clamp drops.
+        for(const b of Object.values(drops))b.z=Math.min(b.z,9.6+extension);
+      }
+      return result;
+    }
+    function strike(u,hitMark){
+      const result=game.strike(u,hitMark,gnome.pose.ready);
+      if(result.gnomeHit)gnome.hit();
+      return result;
+    }
     update();
     function purchase(id){
       const e=game.purchase(id);
@@ -7466,16 +8556,17 @@ if(root)root.ForgeWalk=api;
       if(Materials.tick(s,dt,layout.present('stock')||layout.carrying==='stock'))changed=true;
       if(physics.tickAll(drops,jobs,s,dt,layout))changed=true;
       for(const [id,body] of Object.entries(drops))if(settleInBasket(id,body))changed=true;
+      if(gnome.tick(dt,player))changed=true;
       return update('',dt,player)||changed;
     }
     function save(){
       layout.setExtension(game.stats().extension);
-      return {tool,layout:layout.save(),
+      return {tool,layout:layout.save(),...(gnome.unlocked?{gnome:gnome.save()}:{}),
         ...(extraIngots?{extraIngots:{...extraIngots,oreTypes:[...extraIngots.oreTypes]}}:{}),
         jobs:Object.fromEntries(Object.entries(jobs).map(([k,w])=>[k,{...w,rawIds:[...w.rawIds],rawTypes:[...w.rawTypes],oreTypes:[...w.oreTypes],result:w.result&&{...w.result}}])),
         drops:Object.fromEntries(Object.entries(drops).map(([k,b])=>[k,{...b}]))};
     }
-    return {layout,startPose,objective,purchase,...equipment,held,jobs,drops,get tool(){return tool;},hasWork,leaveAnvil,restHammer,release,pickup,canTake,take,use,strike:game.strike,tick,save};
+    return {layout,startPose,objective,purchase,resetUpgrades,...equipment,held,jobs,drops,get tool(){return tool;},hasWork,leaveAnvil,restHammer,release,pickup,canTake,take,use,gnome,strike,tick,save};
   }
   const api={create};
   if(typeof module!=='undefined')module.exports=api;
@@ -8051,7 +9142,7 @@ window.forgeBlade=function(w){
 const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(x,max));
 const mix=(a,b,t)=>a+(b-a)*t;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
-window.createForgeScene = function(canvas,field) {
+window.createForgeScene = function(canvas,field,onHelperHit) {
   const B=ForgeBalance.values;
   const renderer = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
   renderer.outputColorSpace=T.SRGBColorSpace;
@@ -8078,6 +9169,44 @@ window.createForgeScene = function(canvas,field) {
   const {hammer,syncHammer,supplies,anvil}=buildTools(w,world);
   const tools={hammer};
   const stations=buildStations(w,world);
+  let helper; // Created on the first unlock, including a restored workshop.
+  function updateHelper(p,dt,s){
+    if(!field.gnome?.unlocked){
+      if(helper)helper.group.visible=false;
+      return;
+    }
+    if(!helper){
+      const rig=createForgeGnome(w),layer=group(scene);
+      const contact=w.shadow(layer,0,.018,0,1.83,1.48,.92);
+      const reflected=new T.PointLight(0xff9239,0,3,1.7);
+      layer.add(rig.root,reflected);
+      helper={...rig,group:layer,contact,reflected,stride:0,platform:0,look:0};
+    }
+    const h=helper,a=field.gnome.pose;
+    h.group.visible=true;
+    const follow=1-Math.exp(-dt*18);
+    h.stride=mix(h.stride,a.action==='walk'?1:0,follow);
+    const ready=a.action==='ready'||a.action==='strike';
+    h.platform=clamp(h.platform+(ready?1:-1)*dt*5.6);
+    const dist=Math.hypot(p.x-a.x,p.z-a.z);
+    const facing=a.action==='idle'||a.reaction;
+    h.look=mix(h.look,facing?Math.min(.58,Math.atan2(2.62+(p.y||0),dist)*.74):0,follow);
+    const target=ready&&a.target?{...a.target,y:2.936-.195*s.progress}:a.target;
+    h.animate({...a,target,lookUp:h.look,platform:h.platform*h.platform*(3-2*h.platform),walkBlend:h.stride},time);
+    const hit=a.action==='strike'&&a.progress>=.31;
+    if(hit&&!h.hit){
+      onHelperHit?.();
+      if(!reduced)for(const spark of sparks.slice(-12)){
+        spark.p.set(-.30,target.y,2.623);
+        spark.v.set((rand()-.5)*5,1+rand()*3,(rand()-.5)*4);
+        spark.life=.16+rand()*.22;
+      }
+    }
+    h.hit=hit;
+    h.contact.position.set(a.x,.018,a.z);
+    h.reflected.intensity=['carrying','molten'].includes(a.pot?.stage)?2.2:0;
+    if(h.reflected.intensity)h.reflected.position.copy(h.root.getObjectByName('Crucible').getWorldPosition(V(0,0,0))).y+=.41;
+  }
   // Keep a separate ray target for the projecting pickup shelf. Materials
   // sitting on it are still picked individually before a trade is attempted.
   const shelf=group(scene);
@@ -8335,6 +9464,7 @@ window.createForgeScene = function(canvas,field) {
   function update(dt,s,p,bob,focus,colors,cooldown=1,cursor=null) {
     syncRoom();
     shop.update(time,p,s.bestSwordValue);
+    updateHelper(p,dt,s);
     if(s.stage!==lastStage) {stageAge=lastStage?0:4;lastStage=s.stage;}
     stageAge+=dt;strikeAge+=dt;time+=dt;
     const {jobs}=field;
@@ -8532,7 +9662,22 @@ window.createForgeScene = function(canvas,field) {
     // A small volume covers the thin ingot and the metal just below the water.
     if(!object&&itemBounds[station]&&field.canTake(station)&&dist(station,itemBounds[station])<Infinity)object=station;
     if(mat&&materialDepth<closest){object='';fillPot=false;}
-    return {object,station,mat,place,basket,bellows,wood,crucible,fillPot};
+    let gnome=false;
+    if(!focus&&helper?.group.visible&&near(helper.root.position,B.toolReach)){
+      const hit=ray.intersectObject(helper.root,true).find(visibleMesh);
+      gnome=!!hit&&hit.distance<Math.min(closest,materialDepth??Infinity);
+      // A station's generous interaction box can cover a visible face.
+      // Only the solid workshop geometry in front of the helper blocks a command.
+      if(gnome&&station==='shop'&&depth<hit.distance)gnome=false;
+      if(gnome&&station==='cabinet'&&depth<hit.distance)gnome=false;
+      if(gnome)for(const id of layout.ids){
+        if(!layout.present(id)||!w.fixed[id].parent.visible)continue;
+        const solid=ray.intersectObject(w.fixed[id].parent,true).find(h=>
+          h.distance<hit.distance&&!h.object.material?.transparent&&visibleMesh(h));
+        if(solid){gnome=false;break;}
+      }
+    }
+    return {object,station,mat,place,basket,bellows,wood,crucible,fillPot,gnome};
   }
   function highlight(target){ materials.highlight(target,time); }
   function potAt(x,y){
@@ -8697,7 +9842,7 @@ window.createForgeScene = function(canvas,field) {
 // Prices, effects and requirements are always live workshop values.
 window.forgeSkillMap=function(options){
   'use strict';
-  const {game,sound,commit,modal,content,wallet}=options;
+  const {game,sound,commit,modal,content,wallet,lab}=options;
   const s=game.state, B=window.ForgeBalance.values;
   const plan={
     power:[0,-148,'M3 17L6 6L10 3L14 6L12 9L9 8L8 14M8 14C12 9 20 10 21 16C21 20 16 21 11 21C7 21 4 19 3 17M8 14L7 16M15 13C17 13 18 14 18 16'],
@@ -8732,10 +9877,19 @@ window.forgeSkillMap=function(options){
     magnetiteUnlock:[-114,-430,'M3 12L12 2L21 12L12 22ZM3 12L10 9L12 2M10 9L12 22M10 9L21 12M4 18L7 21M17 3L20 6'],
     fluxUnlock:[84,-430,'M3 19Q8 16 11 10L14 10Q17 16 21 19Q12 23 3 19ZM9 16L10 15M14 17H15M5 9V5M3 7H7M18 2V8M15 5H21'],
     meteorUnlock:[282,-402,'M2 19L3 12L9 9L14 12L15 18L10 22L4 22ZM3 12L8 15L14 12M8 15L10 22M8 5L11 2M13 7L18 2M16 10L22 4M18 14L22 10'],
-    nickelUnlock:[480,-368,'M2 14L5 9L16 4L21 6L22 12L10 20L2 17ZM5 9L11 11L21 6M11 11L10 20M15 12L18 10']
+    nickelUnlock:[480,-368,'M2 14L5 9L16 4L21 6L22 12L10 20L2 17ZM5 9L11 11L21 6M11 11L10 20M15 12L18 10'],
+    gnomeLoad:[738,-292,'M2 12H22L19 21H5ZM6 12L5 8L10 6L14 9V12M14 9L16 6L20 7L21 12M12 1V5M9 3L12 6L15 3','원석 투입'],
+    gnomePour:[738,0,'M3 8L12 2L17 9L10 15L4 13ZM12 2L20 5L18 9H17M18 10Q15 14 18 15Q21 14 18 10ZM2 17H22L20 22H4Z','주조'],
+    gnomeStrike:[738,149,'M1 5L6 1L10 6L5 10ZM7 8L14 17M23 5L18 1L14 6L19 10ZM17 8L10 17M3 21H21M2 13L5 15M22 13L19 15','단조 보조'],
+    gnomeMove:[571,-146,'M1 7H6M1 11H5M2 15H6M10 3H16L15 9L21 13Q24 15 21 18H8L7 14L10 11ZM8 18V21H21V18M15 9L12 11','이동 속도'],
+    gnomeWork:[905,-146,'M12 4V1M9 1H15M20 4L18 6M21 13A9 9 0 1 1 3 13A9 9 0 1 1 21 13M12 7V13L17 15M6 13H7M12 18V19','작업 속도'],
+    gnomeFreq:[571,300,'M2 6L7 11L2 16M8 6L13 11L8 16M15 8L18 11L15 14M18 4H22V18H18M4 21H20','추가타 빈도'],
+    gnomeForce:[905,300,'M3 6L10 1L16 7L8 13ZM10 12L19 22L22 19L14 10M18 4H23M20.5 1.5V6.5M2 19H8M5 16V22','추가 단조량']
   };
-  const label=r=>r.name.replace(' 해금','').replace('철제 광석 보관함','광석 보관함');
-  const labelAbove=id=>id==='fever'||id==='great';
+  const label=r=>plan[r.id][3]||r.name.replace(' 해금','').replace('철제 광석 보관함','광석 보관함');
+  const labelAbove=id=>['fever','great','gnomeLoad','gnomeStrike'].includes(id);
+  const hideRank=r=>r.group==='materials'||['gnomeLoad','gnomePour','gnomeStrike'].includes(r.id);
+  const completed=r=>r.group==='materials'?'상점 구매 가능':hideRank(r)?'해금 완료':'최대 단계';
   const gold=x=>x.toLocaleString('ko-KR')+' G';
   const states=()=>Object.fromEntries(game.upgrades().map(r=>[r.id,r]));
   const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,v));
@@ -8767,12 +9921,12 @@ window.forgeSkillMap=function(options){
         const length=Math.hypot(dx,dy), angle=Math.atan2(dy,dx)*180/Math.PI;
         const towardName=(labelAbove(r.id)?dy:-dy)>0 && Math.abs(dx)*42<Math.abs(dy)*(width/2+7);
         const tip=length-(towardName?Math.min(84,length*.67):51);
-        arrows.push('<path data-from="'+id+'" data-to="'+r.id+'" class="gate'+(rows[id].rank<value?' locked':'')+
+        arrows.push('<path data-from="'+id+'" data-to="'+r.id+'" data-required-rank="'+value+'" class="gate'+(rows[id].rank<value?' locked':'')+
           '" transform="translate('+sx+' '+sy+') rotate('+angle+')" d="M46 0H'+tip+'m-8 -6l8 6-8 6"/>');
       }
     }
-    return '<defs><mask id="skill-names" maskUnits="userSpaceOnUse" x="-760" y="-710" width="1520" height="1420">'+
-      '<rect x="-760" y="-710" width="1520" height="1420" fill="white"/>'+clear.join('')+
+    return '<defs><mask id="skill-names" maskUnits="userSpaceOnUse" x="-760" y="-710" width="1840" height="1420">'+
+      '<rect x="-760" y="-710" width="1840" height="1420" fill="white"/>'+clear.join('')+
       '</mask></defs><g mask="url(#skill-names)">'+arrows.join('')+'</g>';
   }
 
@@ -8788,24 +9942,26 @@ window.forgeSkillMap=function(options){
   const lock=svg('-12 -12 24 24','<path d="M-4 0v-3a4 4 0 0 1 8 0v3M-6 0H6V7H-6Z"/>','skill-lock');
   function node(r,flash){
     const {id,name,rank,max}=r,[x,y,d]=plan[id];
-    const short=rank<max&&s.gold<r.cost;
-    const material=r.group==='materials';
-    const state=rank===max?(material?'상점 구매 가능':'최대 단계'):r.locked||gold(r.cost);
-    return '<button type="button" style="left:'+x+'px;top:'+y+'px" data-skill="'+id+'" class="skill-node'+
-      (rank?' invested':'')+(r.locked?' locked':'')+(short?' short':'')+'" aria-label="'+name+
-      (material?'':' '+rank+' / '+max)+' · '+state+
+    const state=rank===max?'complete':r.affordable?'available':'unavailable';
+    const single=hideRank(r);
+    const status=rank===max?completed(r):r.locked||gold(r.cost);
+    return '<button type="button" style="left:'+x+'px;top:'+y+'px" data-skill="'+id+'" data-state="'+state+
+      '" class="skill-node'+(r.locked?' locked':'')+'" aria-label="'+name+
+      (single?'':' '+rank+' / '+max)+' · '+status+
       '" aria-pressed="'+(selected===id)+'" aria-disabled="'+!r.affordable+'" aria-controls="skill-details">'+
       ring(r,id===flash)+svg('0 0 24 24','<path d="'+d+'"/>','skill-glyph')+
       (r.locked?lock:'')+'<span'+(labelAbove(id)?' class="above"':'')+'>'+label(r)+'</span></button>';
   }
   function describe(r){
-    const max=r.rank===r.max,unlocked=r.max===1,material=r.group==='materials';
-    const status=max?(material?'상점 구매 가능':'최대 단계'):[r.locked,s.gold<r.cost?gold(r.cost-s.gold)+' 부족':''].filter(Boolean).join(' · ');
+    const max=r.rank===r.max,unlocked=r.max===1,single=hideRank(r);
+    const met=!max&&!r.locked&&r.requirements&&s.upgradeRules[r.id]?.[r.rank+1];
+    const status=max?completed(r):[r.locked,s.gold<r.cost?gold(r.cost-s.gold)+' 부족':''].filter(Boolean).join(' · ');
     const merchant=!max&&r.furnitureCost?'<span class="skill-fee">상점 구매가 '+gold(r.furnitureCost)+' 별도</span>':'';
-    detail.innerHTML='<div class="skill-info"><h3>'+r.name+(material?'':' <b>'+r.rank+' / '+r.max+'</b>')+'</h3>'+
+    detail.innerHTML='<div class="skill-info"><h3>'+r.name+(single?'':' <b>'+r.rank+' / '+r.max+'</b>')+'</h3>'+
       '<p>'+r.description+merchant+'</p>'+
+      (met?'<b class="skill-status">선행 조건 충족 · '+r.requirements+'</b>':'')+
       (status?'<b class="skill-status'+(max?'':' missing')+'">'+status+'</b>':'')+'</div><div class="skill-terms">'+
-      (material?'':'<div>'+(unlocked?'':'효율 ')+r.current+(max?'':' → '+r.next)+'</div>')+
+      (single?'':'<div>'+(unlocked?'':'효율 ')+r.current+(max?'':' → '+r.next)+'</div>')+
       (max?'':'<strong>'+(unlocked?'해금 비용':'다음 단계 비용')+'　'+gold(r.cost)+'</strong>')+'</div>';
   }
   function select(id){
@@ -8815,15 +9971,15 @@ window.forgeSkillMap=function(options){
     describe(rows[id]);
   }
   function position(){
-    dx=clamp(dx,620*scale);dy=clamp(dy,490*scale);
+    dx=clamp(dx,995*scale);dy=clamp(dy,490*scale);
     map.style.setProperty('--skill-font',Math.max(15,Math.min(18.75,12.5/scale))+'px');
     layer.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
   }
   function home(){
-    // Leave room for the material unlocks above the original branches.
+    // Center the full tree on desktop. On small screens start near the basic skills.
     const narrow=map.clientWidth<760;
-    scale=Math.min(1.28,Math.max(narrow?.68:.49,Math.min(map.clientWidth/1260,map.clientHeight/930)));
-    dx=dy=36*scale;
+    scale=Math.min(1.28,Math.max(narrow?.68:.49,Math.min(map.clientWidth/1660,map.clientHeight/930)));
+    dx=(narrow?36:-174)*scale;dy=36*scale;
     position();
   }
   function zoom(ratio){
@@ -8835,7 +9991,7 @@ window.forgeSkillMap=function(options){
   function refresh(flash){
     rows=states();
     const focus=document.activeElement?.dataset?.skill;
-    layer.innerHTML=svg('-760 -710 1520 1420',edges()+compass(),'skill-lines')+
+    layer.innerHTML=svg('-760 -710 1840 1420',edges()+compass(),'skill-lines')+
       Object.keys(plan).filter(id=>rows[id]).map(id=>node(rows[id],flash)).join('');
     content.querySelector('.wallet b').textContent=gold(s.gold);
     describe(rows[selected]);
@@ -8849,7 +10005,7 @@ window.forgeSkillMap=function(options){
     refresh(id);
   }
   function draw(){
-    content.innerHTML=wallet()+'<div class="skill-viewport"><div class="skill-map">'+
+    content.innerHTML=wallet()+(lab?.button||'')+'<div class="skill-viewport"><div class="skill-map">'+
       '<div class="skill-layer"></div></div><div class="skill-zoom">'+
       '<button data-zoom="out" aria-label="지도 축소">−</button><button data-zoom="home">가운데</button>'+
       '<button data-zoom="in" aria-label="지도 확대">＋</button></div></div>'+
@@ -8863,6 +10019,10 @@ window.forgeSkillMap=function(options){
     map.style.setProperty('--shake',(B.skillHoldMs-B.skillShakeMs)+'ms');
     refresh();
     if(scale)position();else home();
+    if(lab)content.querySelector('.open-upgrade-lab').onclick=()=>{
+      gesture.cancel();
+      lab.open(selected,id=>{selected=id;refresh();});
+    };
     map.addEventListener('focusin',e=>select(e.target.dataset.skill));
     for(const b of content.querySelectorAll('[data-zoom]'))b.onclick=()=>{
       gesture.cancel();
@@ -8881,8 +10041,9 @@ window.forgeSkillMap=function(options){
 };
 
 </script>
+
 <script>
-// Trading, storage and upgrades pause the workshop.
+// The workshop pauses while a menu is open.
 window.forgeMenus=function(options) {
   'use strict';
   const {game,sound,commit,field,onPlacedItem}=options;
@@ -8890,7 +10051,7 @@ window.forgeMenus=function(options) {
   const art=id=>'<span data-art="'+id+'">'+forgeIcon(id)+'</span>';
   const n=x=>x.toLocaleString('ko-KR');
   const wares={ore:'원석',additive:'부가 재료·연료',furniture:'도구·가구',alloys:'합금 도감'};
-  const titles={upgrades:'강화 트리',shop:'판매대',cabinet:'도구 보관함'};
+  const titles={upgrades:'강화 트리',shop:'판매대',cabinet:'도구 보관함',gnome:'노움 짤랑의 작업'};
   const wallet=()=>'<div class="wallet"><span>보유 골드</span>'+art('gold')+'<b>'+n(s.gold)+' G</b></div>';
   let kind='ore',page;
   const tabs=(list,active,extra='')=>'<div class="tabs">'+Object.entries(list).map(([id,label])=>
@@ -8899,7 +10060,7 @@ window.forgeMenus=function(options) {
   const row=(id,heading,description,more='',item='')=>'<div class="row" data-item="'+item+'"'+guided(item===game.starter.id?item:id)+'>'+art(id)+'<div><h3>'+heading+'</h3><p>'+description+'</p></div>'+more+'</div>';
   const button=(id,yes,label,action='')=>'<button class="buy" data-buy="'+id+'" '+
     (action?'aria-label="'+action+'" ':'')+(yes?'':'disabled')+'>'+label+'</button>';
-  const skills=window.forgeSkillMap({game,sound,commit,modal,content,art,wallet});
+  const skills=window.forgeSkillMap({game,sound,commit,modal,content,art,wallet,lab:options.lab});
   function materialRow(item){
     const ore=item.kind==='ore';
     const icon=ore&&!['hematite','magnetite','meteor'].includes(item.id)?'ore':item.id;
@@ -8932,6 +10093,24 @@ window.forgeMenus=function(options) {
     if(!stored.length)return '<div class="cabinet-empty">'+art('cabinet')+'<p>보관 중인 도구와 가구가 없습니다.</p></div>';
     return stored.map(i=>row(i.type,i.name,i.description,
       '<button class="buy" data-retrieve="'+i.id+'" aria-label="'+i.name+' 꺼내기">꺼내기</button>',i.id)).join('');
+  }
+  function gnome(){
+    const {enabled,recipe}=field.gnome;
+    const ingredients=new Map(game.items().map(item=>[item.id,item.name]));
+    const counts=new Map();
+    for(const id of recipe)counts.set(id,(counts.get(id)||0)+1);
+    const sample=Array.from(counts,([id,count])=>ingredients.get(id)+' ×'+count).join(' · ');
+    function job(key,rank,icon,label,description,ready=true){
+      const locked=!s.ranks[rank],on=!!enabled[key];
+      const status=locked?'잠김':!ready?'지시 전':on?'켜짐':'꺼짐';
+      return '<button type="button" class="gnome-task" data-job="'+key+'" aria-pressed="'+on+'"'+
+        (locked||!ready?' disabled':'')+'>'+art(icon)+
+        '<span><strong>'+label+'</strong><small>'+(locked?'강화 트리에서 해금':description)+'</small></span>'+
+        '<b>'+status+'</b></button>';
+    }
+    return job('load','gnomeLoad','ore','원석 투입',sample?'기억한 배합　'+sample:'원석을 들고 노움을 클릭해 배합을 알려 주세요.',!!sample)+
+      job('pour','gnomePour','crucible','주조','빈 주물틀에 쇳물을 한 분량씩 붓습니다.')+
+      job('strike','gnomeStrike','hammer','단조 보조','직접 '+game.stats().gnomeFreq+'번 두드릴 때마다 한 타를 보탭니다.');
   }
   function alloyBook(){
     const {ores,defaultCatalog}=window.ForgeBalance;
@@ -8971,7 +10150,7 @@ window.forgeMenus=function(options) {
   function draw(){
     const scroll=content.scrollTop;
     if(page==='upgrades'){skills.draw();return;}
-    content.innerHTML=page==='shop'?shop():cabinet();
+    content.innerHTML=page==='shop'?shop():page==='gnome'?gnome():cabinet();
     content.scrollTop=scroll;
   }
   modal.addEventListener('close',()=>{if(!modal.open)skills.close();});
@@ -9012,6 +10191,12 @@ window.forgeMenus=function(options) {
     if(!b||b.disabled)return;
     const d=b.dataset;
     if(page==='upgrades')return;
+    if(page==='gnome'&&d.job){
+      field.gnome.toggle(d.job);
+      sound.play('click');commit();draw();
+      content.querySelector('[data-job="'+d.job+'"]')?.focus({preventScroll:true});
+      return;
+    }
     if(d.retrieve||(d.buy&&page==='shop'&&kind==='furniture')){
       const result=d.retrieve?field.retrieve(d.retrieve):field.purchaseFurniture(d.buy);
       if(!result.ok){failure(b,result);return;}
@@ -9036,8 +10221,8 @@ window.forgeMenus=function(options) {
     content.querySelector('[data-tab="'+kind+'"]').focus({preventScroll:true});
   });
   function refreshWallet(){
-    if(page==='cabinet')return;
-    if(page==='upgrades'){skills.refresh();return;}
+    if(page==='cabinet'||page==='gnome')return;
+    if(page==='upgrades'){skills.refresh();options.lab?.refreshWallet();return;}
     const active=document.activeElement?.dataset;
     draw();
     if(active?.buy)content.querySelector('[data-buy="'+active.buy+'"]')?.focus({preventScroll:true});
@@ -9123,7 +10308,8 @@ addEventListener('storage',e=>{
 let data={};
 try{ data=JSON.parse(localStorage.getItem(saveKey))||{}; }catch{}
 let field;
-const game=ForgeCore.create(data.game,Math.random,()=>field?field.hasWork():!!Object.keys(data.field?.jobs||{}).length);
+const game=ForgeCore.create(data.game,Math.random,()=>field?field.hasWork():
+  !!(Object.keys(data.field?.jobs||{}).length||data.field?.gnome?.cargo?.length||data.field?.gnome?.pot));
 const s=game.state;
 if(data.savedAt)game.tickFever((Date.now()-data.savedAt)/1000);
 field=ForgeField.create(game,data.field);
@@ -9138,7 +10324,10 @@ const oldPose=data.game?.version===1?{
   forging:{x:0,z:4.88,yaw:0,pitch:-.48}
 }[data.game.stage]:null;
 const walk=ForgeWalk.create(data.pose||oldPose||field.startPose,()=>sound.play('step'),layout);
-const menus=forgeMenus({game,sound,commit,field,onPlacedItem(item){
+let beforeUpgradeReset=data.beforeUpgradeReset?.game?.version===2?data.beforeUpgradeReset:undefined;
+let restoring=false;
+const lab=window.forgeUpgradeLab?.({game,commit,resetTree,undoReset,canUndo:()=>!!beforeUpgradeReset});
+const menus=forgeMenus({game,sound,commit,field,lab,onPlacedItem(item){
   focus='';freeCursor=false;look();
   // The shop sells exactly one tank. Reopening, moving or retrieving it is not a purchase.
   if(item.type==='purchase'&&item.id==='tank'){
@@ -9172,18 +10361,44 @@ function release(){
   if(locked()){internalUnlock=true;document.exitPointerLock();}
   walk.keys.clear();
 }
-function commit(){
-  save();
+function commit(onSaveFailure){
+  const saved=save();
+  if(!saved)onSaveFailure?.();
   text($('#gold'),n(s.gold));
   $('#upgrades').classList.toggle('ready',game.upgrades().some(r=>r.affordable));
+  return saved;
 }
+const snapshot=()=>({game:game.save(),muted,pose:walk.p,field:field.save(),savedAt:Date.now()});
 function save(){
   try {
     // A tool may have replaced the save while this tab was in the background.
-    if(changedByEditor())return;
-    localStorage.setItem(saveKey,JSON.stringify({game:game.save(),muted,pose:walk.p,field:field.save(),savedAt:Date.now()}));
+    if(restoring||changedByEditor())return false;
+    localStorage.setItem(saveKey,JSON.stringify({...snapshot(),beforeUpgradeReset}));
+    return true;
   }
   catch { if(!saveError){saveError=true;notice('이 브라우저에서는 진행 상황을 저장할 수 없습니다.');} }
+  return false;
+}
+function resetTree(){
+  // Keep one detached checkpoint, never a chain of earlier checkpoints. Verify
+  // that storage can hold both copies before changing the live workshop.
+  const previous=beforeUpgradeReset;
+  beforeUpgradeReset=JSON.parse(JSON.stringify(snapshot()));
+  if(!save()){beforeUpgradeReset=previous;return false;}
+  field.resetUpgrades();
+  queuedMark=displayedMark=null;
+  walk.tick(0);
+  return commit();
+}
+function undoReset(){
+  if(!beforeUpgradeReset)return false;
+  try{
+    if(changedByEditor())return false;
+    localStorage.setItem(saveKey,JSON.stringify({...beforeUpgradeReset,savedAt:Date.now()}));
+    restoring=true; // pagehide must not save the discarded test run.
+  }catch{return false;}
+  location.reload();
+  return true;
 }
 function notice(message) {
   const toast=$('#toast');
@@ -9228,7 +10443,8 @@ function init(){
   $('#full').hidden=!document.fullscreenEnabled;
   $('#close').innerHTML=lineIcon('<path d="M5 5l14 14M5 19L19 5"/>');
   $('#pad').hidden=!touch;
-  try{ scene=createForgeScene(canvas,field); }
+  // The helper swings after the player's hit. Match its sound to hammer contact.
+  try{ scene=createForgeScene(canvas,field,()=>sound.play('strike',{progress:s.progress})); }
   catch(error) {
     console.error(error);
     $('#loading span').textContent='3D 화면을 열 수 없습니다. 하드웨어 가속을 지원하는 Chrome 또는 Edge에서 다시 열어 주세요.';
@@ -9280,8 +10496,10 @@ function target(x,y){
     }
     return {action:'strike'};
   }
-  const {object,station,mat,place,basket,bellows,wood,crucible,fillPot}=scene.aim(walk.p,focus,x,y,holdingCharge());
+  const {object,station,mat,place,basket,bellows,wood,crucible,fillPot,gnome}=scene.aim(walk.p,focus,x,y,holdingCharge());
   const hand=field.held(), raw=['ore','additive','fuel'].includes(s.stage);
+  // Commands always consume the click, including refused samples. Keep the item in hand.
+  if(gnome&&field.gnome?.unlocked)return {action:hand?'assign':'gnome'};
   if(!hand&&bellows)return {action:'pump'};
   if(fillPot)return {action:'use',id:object};
   if(object&&(!hand||field.canTake(object))){
@@ -9419,6 +10637,8 @@ function clickAt(x,y){
     case 'rest':setDownHammer();break;
     case 'throw':throwHeld();break;
     case 'cabinet':show('cabinet');break;
+    case 'gnome':show('gnome');break;
+    case 'assign':field.gnome.command();commit();break;
     case 'shelve':
       if(field.storeFurniture()){
         stopRotation();
@@ -9558,6 +10778,7 @@ function startWalk(key){
 document.addEventListener('pointerdown',()=>sound.unlock(),{capture:true});
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||!scene)return;
+  if(e.target?.matches?.('input,select,textarea'))return;
   if(e.code==='Space'&&!modal.open){
     e.preventDefault();
     if(e.repeat)return;
