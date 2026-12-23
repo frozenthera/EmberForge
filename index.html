@@ -452,7 +452,6 @@ header,#menu {z-index:3}
   .row:has(.menu-error) {flex-wrap:wrap}
   .ore-row {padding-inline:.62rem;gap:1.2rem}
   .ore-row h3 {flex:1;min-width:0;font-size:1.1rem}
-  .ore-row small {display:block;margin:.15rem 0 0;font-weight:500;font-size:.84rem;color:#d1bba4}
   .ore-price {
     display:flex;align-items:center;justify-content:flex-end;gap:.36rem;white-space:nowrap;
     color:#ffd576;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;
@@ -668,7 +667,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   ]);
   section('합금','두 원석 균등 배합',[
     ['sunsetBonus','노을강 · 단조 기본 가격 증가율',10,0,1000,.1,'%'],
-    ['frostBonus','서리강 · 냉각 속도 감소율',15,0,99,.1,'%'],
+    ['frostBonus','서리강 · 주물·주괴·검날 냉각 속도 감소율',15,0,99,.1,'%'],
     ['purpleBonus','자홍강 · 크리티컬 추가 단조량 증가 폭',20,0,1000,.1,'%p'],
     ['lustreHits','유광강 · 첫 타격부터 효과를 받는 횟수',6,1,10000,1,'타'],
     ['lustreBonus','유광강 · 초반 단조량 증가율',30,0,1000,.1,'%'],
@@ -834,9 +833,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   const oreDefaults = {
     iron:      [10, 15, 64, 86, 12, 138, 3, 100],
-    hematite:  [32, 55, 68, 88, 20, 220, 3.8, 90],
-    magnetite: [90, 72, 73, 91, 30, 320, 4.7, 80],
-    meteor:    [240, 88, 78, 94, 42, 500, 5.5, 70]
+    hematite:  [32, 55, 68, 88, 20, 220, 3.8, 110],
+    magnetite: [90, 72, 73, 91, 30, 320, 4.7, 120],
+    meteor:    [240, 88, 78, 94, 42, 500, 5.5, 130]
   };
   const materialNodes=Object.freeze([
     ['hematite','적철석',270], ['charcoal','목탄',350], ['magnetite','자철석',500],
@@ -844,18 +843,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   ].map(([material,name,cost])=>Object.freeze({
     id:material+'Unlock',material,name:name+' 해금',cost,ore:Object.hasOwn(oreDefaults,material)
   })));
-  function starterId(catalog=ores,settings=values) {
-    const iron=catalog.find(o=>o.id==='iron');
-    const usable=ore=>{
-      const peak=settings.woodPeak??50;
-      const min=settings[ore.id+'MinPower']??ore.minPower??(oreDefaults[ore.id]||oreDefaults.iron)[1];
-      // Reaching the threshold for an instant yields no melting time under decay.
-      return peak>min || (peak===min && settings.fireDecay===0);
-    };
-    return (iron && usable(iron)?iron:catalog.find(usable)||iron||catalog[0]).id;
+  function starterId(catalog=ores) {
+    return catalog.some(o=>o.id==='iron')?'iron':catalog[0].id;
   }
-  function materialUnlocks(catalog=ores,settings=values) {
-    const starter=starterId(catalog,settings);
+  function materialUnlocks(catalog=ores) {
+    const starter=starterId(catalog);
     return materialNodes.filter(node=>!node.ore ||
       (node.material!==starter && catalog.some(ore=>ore.id===node.material))).map(node=>node.id);
   }
@@ -870,13 +862,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const [cost,power,low,high,hits,value,seconds,cooling] = oreDefaults[id]||oreDefaults.iron;
       const ore = section('원석',name,rows,id);
       ore(id + 'Cost', '개당 구매가', cost, 'G', 0, 100000000);
-      ore(id + 'MinPower', '제련에 필요한 최소 화력', power, '점', 0, 100);
+      ore(id + 'MinPower', '제련 권장 화력', power, '점', 0, 100);
       ore(id + 'IdealMin', '단조 적정 온도 하한', low, '%', 1, 99);
       ore(id + 'IdealMax', '단조 적정 온도 상한', high, '%', 1, 99);
       ore(id + 'BestHits', '가치가 오르는 타격 수', hits, '회', 1, 10000);
       ore(id + 'Value', '검 기본 가치', value, 'G', 1, 100000000);
       ore(id + 'Seconds', '기본 제련 시간', seconds, '초', 0.01, 600, 0.01);
-      ore(id + 'Cooling', '주괴·검날 냉각 속도 배율', cooling, '%', 1, 1000, 1);
+      ore(id + 'Cooling', '주물·주괴·검날 냉각 속도 배율', cooling, '%', 1, 1000, 1);
     }
     return rows.concat(shared.map(row=>{
       if(!row.material)return row;
@@ -939,7 +931,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   fire('startFuel','시작 장작 잔여 시간',0,'초',0,3600,.1);
   fire('fireDecay','초당 화력 감소',1,'점',0,100,.01);
   fire('refillCap','연료 보충·교체 시 기존 화력 유지율',100,'%',0,100);
-  fire('referencePower','기본 속도를 내는 화력',50,'점',1,100);
+  fire('referencePower','가열·제련 속도의 기준 화력',50,'점',1,100);
+  fire('smeltDelay','권장 화력 부족 1점당 제련 지연 계수',1,'',0,100,.01);
   for (const [id,label,peak,duration] of [['wood','장작',50,55],['charcoal','목탄',78,75],['coke','코크스',100,100]]) {
     const fuel = section('화력과 연료',label);
     fuel(id+'Peak','최대 화력',peak,'점',1,100);
@@ -953,12 +946,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   furnace('minHeat', '주괴 가열 점수 하한 온도', 30, '%', 1, 98);
   furnace('maxHeat', '과열로 소실되는 온도', 100, '%', 3, 100);
   const mold = section('장비 강화', '주물틀');
-  mold('castTime', '주물틀에서 굳는 시간', 12, '초', 0.01, 600, 0.01);
+  mold('castTime', '주물틀에서 굳는 시간 (냉각 배율 100%)', 12, '초', 0.01, 600, 0.01);
   const hammer = skill('장비 강화', '단조 망치', 'hammer', 65);
   hammer('hammerStep', '최대 강화의 1/8당 단조량 증가율', 15, '%', 0, 1000);
   const anvil = skill('장비 강화', '모루', 'anvil', 55);
   anvil('coolingRate', '주괴·검날 기본 냉각 속도', 10, '%/초', 0.01, 500, 0.01);
-  anvil('coolingStep', '최대 강화의 1/8당 냉각 속도 감소량', 0.25, '%/초', 0, 500, 0.01);
+  anvil('coolingStep', '최대 강화의 1/8당 주괴·검날 냉각 속도 감소량', 0.25, '%/초', 0, 500, 0.01);
 
   const power = skill('단조 강화', '완력', 'power', 45);
   power('powerBase', '기본 단조량', 10, '점', 1, 10000);
@@ -1072,6 +1065,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     // Full exports from older editors included the old defaults. Carry over
     // deliberate overrides while migrating untouched workshop settings.
+    if(raw && !Object.hasOwn(raw,'smeltDelay')){
+      raw={...raw};
+      for(const [key,old] of Object.entries({hematiteCooling:90,magnetiteCooling:80,meteorCooling:70})){
+        if(raw[key]===old)delete raw[key];
+      }
+    }
     if(raw && !Object.hasOwn(raw,'oreCatalog') && Object.hasOwn(raw,'castTime') && Object.hasOwn(raw,'coolingRate') &&
        Object.hasOwn(raw,'reachScale') && !Object.hasOwn(raw,'ironCooling')){
       raw={...raw};
@@ -1883,9 +1882,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const fuels=['wood','charcoal','coke'];
   const air=r=>B.bellowsAir+B.bellowsAirStep*r;
   const maxPower=fuel=>B[fuel+'Peak']||0;
-  // With continuous decay, touching the threshold for an instant yields zero
-  // exposure. An exact match is sustainable only if decay is switched off.
-  const canSustain=(peak,min,loss=B.fireDecay)=>peak>min||(peak===min&&loss===0);
   // Rank adds an equal amount of burn time, so even full insulation loses heat.
   const decay=(rank=0)=>B.fireDecay/(1+B.insulationBonus/100*(rank/B.insulationMax));
   const fuelRate=(rank=0)=>Math.max(.05,1-rank*B.fuelSavingStep/100);
@@ -1919,25 +1915,36 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     f.cooldown=B.pumpInterval;
     return true;
   }
-  function burning(f,min=0){
-    return f.remaining>0 && f.power>0 && f.power>=min;
+  function burning(f){
+    return f.remaining>0 && f.power>0;
   }
-  // Bellows recovery gates input only. Heat starts falling immediately, even
-  // at the cap. Work stops at the recipe threshold, fuel burns down to zero.
-  function curve(f,dt,min,ranks){
+  // The same burn interval drives fuel use, heating and smelting.
+  function curve(f,dt,ranks){
     const loss=decay(ranks.insulation), rate=fuelRate(ranks.fuelSaving);
-    const span=Math.min(dt,f.remaining/rate,loss?(f.power-min)/loss:Infinity);
+    const span=Math.min(dt,f.remaining/rate,loss?f.power/loss:Infinity);
     return {loss,rate,span};
   }
-  function exposure(f,dt,min=0,ranks={}){
-    if(!burning(f,min)||!Number.isFinite(dt)||dt<=0)return 0;
-    const {span,loss}=curve(f,dt,min,ranks);
-    return span*(f.power-loss*span/2)/B.referencePower;
+  function exposure(f,dt,recommended=0,ranks={}){
+    if(!burning(f)||!Number.isFinite(dt)||dt<=0)return 0;
+    const {span,loss}=curve(f,dt,ranks);
+    const k=B.smeltDelay, power=f.power;
+    // A recommendation of zero keeps heating on the original linear curve.
+    if(!k||power-loss*span>=recommended)
+      return span*(power-loss*span/2)/B.referencePower;
+    if(!loss)return span*power/(1+k*(recommended-power))/B.referencePower;
+
+    // Split at the recommendation, then integrate P / (1 + k * (T - P))
+    // over the falling flame. A long frame can cross T and run out of fuel.
+    const strong=clamp((power-recommended)/loss,span);
+    const start=Math.min(power,recommended), drop=loss*(span-strong);
+    const base=1+k*(recommended-start);
+    const weak=((start+base/k)*Math.log1p(k*drop/base)-drop)/(k*loss);
+    return (strong*(power-loss*strong/2)+Math.max(0,weak))/B.referencePower;
   }
   function tick(f,dt,ranks={}){
     if(!Number.isFinite(dt)||dt<=0)return;
     if(burning(f)){
-      const {span,loss,rate}=curve(f,dt,0,ranks);
+      const {span,loss,rate}=curve(f,dt,ranks);
       f.remaining-=span*rate;
       if(f.remaining<1e-8)f.remaining=0;
       f.power-=span*loss;
@@ -1946,7 +1953,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     f.cooldown=Math.max(0,(f.cooldown||0)-dt);
     if(f.cooldown<1e-8)f.cooldown=0;
   }
-  const api={fuels,air,maxPower,canSustain,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,tick};
+  const api={fuels,air,maxPower,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,tick};
   if(typeof module!=='undefined')module.exports=api;
   if(root)root.ForgeFire=api;
 })(typeof window==='undefined'?null:window);
@@ -1962,7 +1969,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       effect:'단조 기본 가격 +'+B.sunsetBonus+'%',
       hint:'노을강은 같은 솜씨로 두드려도 값을 더 쳐 준다네.'},
     {id:'frost',name:'서리강',parts:{iron:1,magnetite:1},
-      effect:'주괴와 검날의 냉각 속도 −'+B.frostBonus+'%',
+      effect:'주물·주괴·검날의 냉각 속도 −'+B.frostBonus+'%',
       hint:'서리강은 천천히 식으니 모루까지 한결 여유가 있겠군.'},
     {id:'purple',name:'자홍강',parts:{hematite:1,magnetite:1},
       effect:'크리티컬 추가 단조량 +'+B.purpleBonus+'%p',
@@ -2041,7 +2048,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   }
   const quote=(base,bonus=0)=>Math.max(B.priceFloor,gold(base*(1+bonus)));
   function create(ores,starter,heart){
-    const fuels=Fire.fuels.map(id=>({id,cost:B[id+'Cost']||0,peak:Fire.maxPower(id)}));
+    const fuels=Fire.fuels.map(id=>({id,cost:B[id+'Cost']||0,peak:Fire.maxPower(id)}))
+      .filter(f=>f.peak>0).sort((a,b)=>a.cost-b.cost||b.peak-a.peak);
+    // A lower flame only slows the melt. Budget the cheapest available fuel
+    // meeting the recommendation, or the strongest one if none reaches it.
+    function fuelFor(ore,ranks){
+      let strongest;
+      for(const fuel of fuels){
+        if(fuel.id==='charcoal'&&!ranks.charcoalUnlock)continue;
+        if(fuel.peak>=ore.minPower)return fuel;
+        if(!strongest||fuel.peak>strongest.peak)strongest=fuel;
+      }
+      return strongest;
+    }
     // Evaluate the starting stock and custom ores before counting improvements
     // from the shop unlocks. The order in the editor need not match the tree.
     const candidates=[starter,...ores.filter(o=>o.id!==starter.id&&!o.unlockId),
@@ -2056,7 +2075,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const unlocked=ore=>!ore.unlockId||r[ore.unlockId];
       // The shop must supply each new batch. Old stock and the current fire
       // do not make a locked ingredient available for repeated production.
-      const fuelFor=ore=>fuels.find(f=>(f.id!=='charcoal'||r.charcoalUnlock)&&Fire.canSustain(f.peak,ore.minPower));
       // Charcoal may be purchased separately as fuel. The charge has just
       // one additive, so only the better unlocked bonus applies to the blade.
       let bonus=0, additiveCost=0;
@@ -2078,7 +2096,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       let best=null,forgePrice=0;
       for(const ore of candidates){
-        if(!unlocked(ore)||!fuelFor(ore))continue;
+        if(!unlocked(ore))continue;
         const price=reference(ore);
         if(!best||price>forgePrice){
           best=ore;
@@ -2086,7 +2104,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if(ore.unlockId)steps++;
         }
       }
-      if(heart && fuelFor(heart) && B.oreCount+r.capacity>=batch && parts.every(([id])=>unlocked(byId.get(id)))){
+      if(heart && B.oreCount+r.capacity>=batch && parts.every(([id])=>unlocked(byId.get(id)))){
         const price=reference(heart);
         if(price>forgePrice){best=heart;forgePrice=price;steps++;}
       }
@@ -2098,8 +2116,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // Descriptive only. The count never multiplies a sword or unlocks freedom.
         steps+=1+Math.min(2,r.successValue)+(r.great?1+r.greatValue:0);
       }
-      if(!best)return {steps,target:0,materialCost:0,ore:null,forgePrice:0,treatment};
-      const fuel=fuelFor(best);
+      const fuel=best&&fuelFor(best,r);
+      if(!fuel)return {steps,target:0,materialCost:0,ore:null,forgePrice:0,treatment};
       const materialCost=(best===heart ? (charge+additiveCost)/batch : best.cost+additiveCost)+fuel.cost;
       const target=quote(forgePrice,(treatment-1)*(B.bonusFirst+B.bonusSecond)/100);
       return {steps,target,materialCost,ore:best.id,forgePrice,treatment};
@@ -2235,7 +2253,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const Economy = root ? root.ForgeEconomy : require('./economy.js');
   const Materials = root ? root.ForgeMaterials : require('./materials.js');
   const EPS = 1e-8;
-  const CAST_TIME = B.castTime;
   const QUENCH_TIME = B.quenchTime;
   const STAGES = ['idle', 'ore', 'additive', 'fuel', 'emptyPot', 'loaded', 'smelting', 'molten', 'carrying', 'casting', 'cast', 'ingot',
     'heating', 'hot', 'placed', 'forging', 'forged', 'fitting', 'finished', 'reheating', 'blade', 'quench', 'treated'];
@@ -2251,7 +2268,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       value:B[id+'Value'], seconds:B[id+'Seconds'], cooling:B[id+'Cooling'] };
   });
   const byId = new Map(ORES.map(o => [o.id, o]));
-  // Select a tutorial and relief ore that can be smelted with free firewood.
+  // The starter remains available without any material unlocks.
   const starter = byId.get(Balance.starterId(Balance.ores, B));
   const ADDITIVES = [
     { id: 'charcoal', name: '목탄', cost: B.charcoalCost, color: 0x756473, description: '같이 제련하면 적은 망치질로 검의 모양을 잡을 수 있습니다.' },
@@ -2342,9 +2359,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const rounded = x => Math.round(100 * x) / 100;
   const rate = r => rounded(B.heatingRate + B.heatingStep * r);
   const physicalRank=(id,r)=>8*r/B[id+'Max'];
+  const materialCooling = ore => ore.cooling / 100 * (ore.recipe?.id==='frost' ? 1-B.frostBonus/100 : 1);
+  const castingTime = ore => B.castTime / materialCooling(ore);
+  // The anvil slows cooling of solid metal, never the liquid inside a mold.
   const cooling = (rank, ore = starter) => Math.max(0.01,
-    rounded((B.coolingRate - B.coolingStep * physicalRank('anvil',rank)) * ore.cooling / 100) *
-    (ore.recipe?.id==='frost' ? 1-B.frostBonus/100 : 1));
+    rounded((B.coolingRate - B.coolingStep * physicalRank('anvil',rank)) * materialCooling(ore)));
   const power = r => B.powerBase + B.powerStep * physicalRank('power',r);
   // Each rank adds the same number of strikes per second. Do not round cooldowns.
   const period = r => 1 / (1 / B.tempoBase + (1 / B.tempoMin - 1 / B.tempoBase) * (r / B.tempoMax));
@@ -2502,13 +2521,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       cooldown, maxHeat, minHeat, heatRatio: heatRatio(s, maxHeat),
       carryLimit: carryLimit(r.carry), capacity: capacity(r.capacity), extension: extension(r.expansion),
       minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel),
-      canSmelt: Fire.burning(smith.fire,ore.minPower),
+      canSmelt: Fire.burning(smith.fire),
       fireDecay: Fire.decay(r.insulation), fuelRate: Fire.fuelRate(r.fuelSaving), pumpGain: Fire.gain(r),
       air: Fire.air(r.bellows), heatSpeed: smith.fire.power / B.referencePower,
       idealMin: Math.max(B.minHeat, ore.idealMin - margin),
       idealMax: Math.max(ore.idealMax, Math.min(B.maxHeat - 2, ore.idealMax + margin)), heatScore: s.heatScore,
       smeltingTime: ore.seconds / (1 + B.smeltingStep / 100 * r.furnace),
-      castTime: CAST_TIME, quenchTime: QUENCH_TIME, fitTime: B.fitTime,
+      castTime: castingTime(ore), quenchTime: QUENCH_TIME, fitTime: B.fitTime,
       heatingRate: rate(r.furnace), coolingRate: cooling(r.anvil, ore),
       power: power(r.power) * (100 + B.hammerStep * physicalRank('hammer',r.hammer)) / 100 * strikeFactor,
       strikeFactor,
@@ -2807,16 +2826,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function ensureSupply() {
       if (!B.emergencySupply || s.tutorial.step || s.stage !== 'idle' || hasOtherWork()) return;
       const stocked = id => s.inventory[id] || s.delivery[id];
-      if (s.crucible.oreUnits || stocked(starter.id)) return;
-      // Spending the last coins on a high-grade ore can leave no way to fuel it.
-      const canCraft = ORES.some(ore => {
-        if (!stocked(ore.id) && !unlocked(ore.id)) return false;
-        const budget = s.gold - (stocked(ore.id) ? 0 : ore.cost);
-        if (budget < 0) return false;
-        return Fire.fuels.some(id => Fire.canSustain(Fire.maxPower(id), ore.minPower) &&
-          (id === 'wood' || stocked(id) || (s.fire.fuel === id && s.fire.remaining > 0) ||
-            (unlocked(id) && B[id+'Cost'] <= budget)));
-      });
+      if (s.crucible.oreUnits) return;
+      // Free wood can melt any ore, including material from an older save.
+      const canCraft = ORES.some(ore => stocked(ore.id) || (unlocked(ore.id) && ore.cost <= s.gold));
       if (!canCraft) Materials.put(s,'delivery',starter.id);
     }
     ensureSupply();
@@ -2969,14 +2981,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           recordSword(work.result.price);
         }
       } else if (stage === 'smelting' || stage === 'casting') {
-        const seconds = stage === 'smelting' ? statsFor(work, s).smeltingTime : CAST_TIME;
-        const effective = stage === 'smelting' ? Fire.exposure(fire,dt,oreFor(work).minPower,s.ranks) : dt;
+        const ore = oreFor(work);
+        const seconds = stage === 'smelting' ? statsFor(work, s).smeltingTime : castingTime(ore);
+        const effective = stage === 'smelting' ? Fire.exposure(fire,dt,ore.minPower,s.ranks) : dt;
         work.timer = Math.min(1, work.timer + effective / seconds);
         if (work.timer > 1 - EPS) {
           work.timer = 1;
           work.stage = stage === 'smelting' ? 'molten' : 'cast';
           if(stage==='smelting'){
-            const recipe=oreFor(work).recipe;
+            const recipe=ore.recipe;
             if(recipe && !s.discovered.includes(recipe.id)){
               s.discovered.push(recipe.id);
               s.alloyTips.push(recipe.id);
@@ -3397,7 +3410,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       readWork, setWork, extractWork, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply };
   }
 
-  const api = { create, upgradeDefs, heatLimit, heatRatio, hitsWeakSpot, oreFor };
+  const api = { create, upgradeDefs, heatLimit, heatRatio, hitsWeakSpot, oreFor, castingTime };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.ForgeCore = api;
 })(typeof window === 'undefined' ? null : window);
@@ -4509,12 +4522,377 @@ window.ForgeStallData=[
 
 </script>
 <script>
+// Each extension opens one more strip of the existing rectangular floor.
+// In this frame +Z points back towards the shop. All scenery stands outside
+// the buildable strip, even at the shortest length allowed by the editor.
+window.buildWorkshopBays=function(w,room,threshold,length,step,stage){
+  'use strict';
+  const {group,box,cyl,mesh,triangles,bar,prism,shadow,glow,flat}=w;
+  const wings=group(room,0,0,threshold);
+  wings.rotation.y=Math.PI;
+  const rear=group(wings,0,0,-length);
+  const pi=Math.PI,turn=pi*2;
+  const stone=[0x39415a,0x414a67,0x4d556d,0x323a50,0x303850], dark=[0x171e30,0x242c44,0x1d263c];
+  const brass=0xc18a4c,iron=0x303346,oak=0x80462a;
+  const ember=flat(0xffdf8b),glint=flat(0xffe5a4);
+  let seed;
+  function rnd(a=0,b=1){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return a+(b-a)*seed/4294967296;
+  }
+  const pick=colors=>colors[Math.floor(rnd(0,colors.length))];
+  function light(parent,x,y,z,tint,strength,reach){
+    const lamp=new THREE.PointLight(tint,strength,reach,1.68);
+    lamp.position.set(x,y,z);
+    parent.add(lamp);
+  }
+  // Faceted stone with a chipped crown and unequal sides. The wide foot is
+  // also used for the silhouette along the unwalkable edge of the hoard.
+  function crag(parent,x,y,z,rx,h,rz,colors=stone,lean=0){
+    const n=7,angle=rnd(0,turn),verts=[];
+    const rays=Array.from({length:n},(_,i)=>{
+      const a=angle+i*turn/n,r=rnd(.82,1);
+      return [rx*r*Math.cos(a),rz*r*Math.sin(a),rnd(.65,.89),rnd(.9,1)];
+    });
+    const point=(i,l)=>{
+      const [u,v,cut,tip]=rays[i],f=[1,.81,.46][l],t=[0,cut,tip][l];
+      return [x+u*f+lean*t,y+h*t,z+v*f];
+    };
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      for(let k=0;k<2;k++){
+        const a=point(i,k),b=point(i,k+1),c=point(j,k+1),d=point(j,k);
+        verts.push(...a,...b,...d,...b,...c,...d);
+      }
+      verts.push(...point(i,2),x,y+h,z,...point(j,2));
+    }
+    mesh(parent,triangles(verts),pick(colors));
+  }
+  function rubble(parent,width,height,z=-.72){
+    for(let x=-width;x<width;x+=rnd(.46,1.11)){
+      crag(parent,x,-.25,z,rnd(.5,1.28),height*rnd(.68,1.28),.63);
+      crag(parent,x+.24,-.12,z+.45,rnd(.23,.77),height*rnd(.16,.54),.34);
+    }
+  }
+  function bolt(parent,x,y,z,r=.068){
+    bar(parent,[x,y,z],[x,y,z+.06],r,brass,6,r*.86);
+  }
+  function post(parent,x,h,z){
+    box(parent,x,h/2,z,.48,h,.44,oak,.055);
+    box(parent,x+.095,h/2,z+.217,.049,h-.1,.018,0xa65c32,.006);
+    for(const y of [.64,h*.63,h-.48]){
+      box(parent,x,y,z,.57,.31,.518,iron,.027);
+      bolt(parent,x,y,z+.26);
+    }
+  }
+  function lantern(parent,x,y,z){
+    const g=group(parent,x,y,z);
+    box(g,0,.85,-.28,.115,.14,.71,iron,.02);
+    bar(g,[0,.3,0],[0,.8,0],.046,iron);
+    cyl(g,0,0,0,.215,.186,.62,ember,6);
+    for(const s of [-1,1]){
+      cyl(g,0,s*.34,0,.279,.282,.094,iron,6);
+      cyl(g,0,s*.283,0,.231,.23,.046,brass,6);
+    }
+    cyl(g,0,.463,0,.09,.34,.2,oak,6);
+    for(let i=0;i<6;i++){
+      const a=i*turn/6;
+      box(g,.201*Math.sin(a),0,.201*Math.cos(a),.035,.61,.035,iron);
+    }
+    const haze=glow(g,0,.03,.11,2.58,0xff8821,.35);
+    haze.raycast=()=>{};
+    light(g,0,0,.51,0xff8a33,7,5.7);
+  }
+  // Negative silhouettes on an old tool board and groups of five cuts in
+  // the planks. These are stains and incisions, never inventory objects.
+  function traces(parent,x,y,z,swords=false){
+    const g=group(parent,x,y,z);
+    box(g,0,0,-.16,2.86,2.79,.18,0x251922,.05);
+    for(let i=0;i<6;i++){
+      box(g,0,i*.44-1.1,-.04,2.76,.423,.15,i%2?0x78402c:0x653420,.027);
+    }
+    for(const s of [-1,1]){
+      box(g,s*1.19,0,.064,.12,2.82,.074,iron,.014);
+      for(const v of [-1.18,0,1.18])bolt(g,s*1.19,v,.095,.039);
+    }
+    const stain=0x341f21;
+    for(const side of [-1,1]){
+      const t=group(g,side*.42,.48,.045);
+      if(swords){
+        t.rotation.z=.37;
+        prism(t,[[-.118,-.44],[.118,-.44],[.108,.48],[0,.78],[-.108,.48]],.016,stain);
+        box(t,0,-.45,0,.61,.082,.018,stain);
+        box(t,0,-.6,0,.102,.36,.018,stain);
+      }else{
+        t.rotation.z=-side*.75;
+        box(t,0,0,0,.114,1.44,.015,stain,.004);
+        box(t,0,.55,0,.705,.302,.018,stain,.006);
+      }
+    }
+    for(let j=0;j<(swords?2:3);j++){
+      const u=j*.64-.83;
+      for(let k=0;k<4;k++){
+        box(g,u+k*.114,-.72,.049,.038,rnd(.35,.49),.02,0xe1a66b).rotation.z=-.13;
+      }
+      if(j!==(swords?1:2))box(g,u+.17,-.71,.061,.56,.037,.012,0xe1a66b).rotation.z=-.56;
+    }
+  }
+  function oldSmithy(){
+    // A bricked-in fireplace, with a broken arch and no live fire socket.
+    box(rear,0,4.6,-2.34,22,10.5,.6,0x1c2232);
+    for(let i=-7;i<=7;i++)crag(rear,i*1.46,-.4,-1.58,1.43,rnd(8,13),.93);
+    box(rear,0,3.02,-1.24,5.99,6.2,.56,0x2d2d39,.18);
+    for(let j=0;j<9;j++){
+      const n=j%2?4:3;
+      for(let i=0;i<n;i++){
+        box(rear,(i-(n-1)/2)*4.55/n,.26+j*.54,-.798,4.55/n-.03,.53,.39,
+          pick([0x45393a,0x524748,0x393239,0x4a4144]),.051);
+      }
+    }
+    for(let i=0;i<11;i++){
+      if(i===2)continue;
+      const a=(i+.5)*pi/11;
+      const block=box(rear,2.48*Math.cos(a),2.42+2.48*Math.sin(a),-.48,.89,.682,.73,
+        pick([0x907867,0x706266,0x625866,0x857472]),.063);
+      block.rotation.z=a;
+    }
+    for(const s of [-1,1]){
+      for(let i=0;i<4;i++)box(rear,s*2.48,.3+i*.602,-.49,.89,.584,.74,0x776761,.05);
+      post(rear,s*3.42,7.31,-.46);
+      traces(rear,s*5.595,3.28,-.31,s>0);
+      post(rear,s*7.32,6.45,-.16);
+      lantern(rear,s*3.43,3.81,.06);
+      for(let i=0;i<3;i++)crag(rear,s*(7.51+i*.73),-.3,-1.16,1.33,rnd(5,11),1.11);
+    }
+    box(rear,0,6.11,-.55,15.53,.52,.62,oak,.053);
+    for(const x of [-6.8,-3.42,0,3.42,6.8])box(rear,x,6.11,-.55,.34,.602,.69,iron,.024);
+    const mark=group(rear,0,3.17,-.51);
+    box(mark,0,0,-.009,1.36,1.36,.11,brass,.05).rotation.z=pi/4;
+    box(mark,0,0,.05,1.196,1.196,.13,iron,.043).rotation.z=pi/4;
+    prism(mark,[[-.66,.263],[.52,.263],[.52,.07],[.31,.038],[.15,-.09],[.17,-.23],[.33,-.29],[.33,-.36],[-.32,-.36],[-.32,-.29],[-.17,-.23],[-.15,-.09],[-.39,.018]],.051,brass,0,0,.127);
+    rubble(rear,9.5,1.35);
+    crag(rear,1.62,-.15,-.62,1.6,2.64,.65);
+    light(rear,0,4.8,2.42,0xffb269,11,8);
+  }
+  const gold=[0x9a501f,0xc47923,0xe3992c,0xffcc58,0xe3ac48,0xa66123];
+  // All coins use a single blank until the bay is batched into the room.
+  let blank;
+  function coin(parent,x,y,z,r){
+    if(!blank){
+      blank=new THREE.CylinderGeometry(1,1,1,7).toNonIndexed();
+      blank.computeVertexNormals();
+    }
+    const m=mesh(parent,blank,pick(gold),x,y,z);
+    m.scale.set(r,.045,r);
+    m.rotation.set(rnd(-.38,.4),rnd(0,turn),rnd(-.5,.45));
+  }
+  function seam(parent,x,y,z,wid){
+    for(let i=0;i<9;i++){
+      const u=(i-4)*wid/9;
+      const top=y+rnd(-.13,.08)+.2*(1-Math.abs(u)/wid);
+      crag(parent,x+u,-.23,z-.04,.51,top+.23,.29,dark);
+      for(let j=0;j<6;j++)coin(parent,x+u+rnd(-.11,.11),top+rnd(-.035,.073),z+rnd(-.09,.09),rnd(.09,.16));
+    }
+  }
+  // Deep sweeping cuts on a planar facet, with a chipped sun-facing lip.
+  function gouges(parent,x,y,z,scale=1){
+    const g=group(parent,x,y,z);
+    g.scale.set(scale,scale,scale);
+    for(let i=-1;i<=1;i++){
+      const path=[[-1.72,-3.12,0],[-1.04,-1.14,.136],[-.19,.28,.169],[.88,1.51,.111],[2.02,2.71,0]];
+      const cut=group(g,i*.86,-i*.29,0);
+      cut.rotation.z=i*.041;
+      cut.scale.y=i===0?1.06:i<0?.94:.84;
+      const edge=(a,b)=>[...path.map(([u,v,r])=>[u+a*r,v]),...path.slice(1,-1).reverse().map(([u,v,r])=>[u+b*r,v])];
+      prism(cut,edge(-1.89,1.72),.014,0x252332);
+      prism(cut,edge(.95,1.81),.018,0x9691a3,0,0,.015);
+      prism(cut,edge(-.88,.95),.023,0x090f20,0,0,.019);
+      for(let j=1;j<4;j++){
+        const [u,v]=path[j],d=j%2?-1:1;
+        prism(cut,[[u,v-.11],[u+d*.4,v-.32],[u+d*.24,v-.054],[u+d*.47,v+.048],[u,v+.023]],.014,0x252332,0,0,.021);
+      }
+    }
+  }
+  function pillar(parent,x,y,z,r,h){
+    crag(parent,x,y,z,r,h,r*.86,dark);
+    for(let j=0;j<7;j++){
+      const a=j*turn/7;
+      crag(parent,x+Math.sin(a)*r*.69,y,z+Math.cos(a)*r*.58,r*.46,rnd(.51,1.16)*h,r*.4,stone,Math.sin(a)*.23);
+    }
+  }
+  function rift(){
+    for(const s of [-1,1]){
+      pillar(rear,s*7.32,-.32,-2.39,2.01,14.7);
+      pillar(rear,s*4.83,-.5,-9,1.64,13.6);
+      light(rear,s*4.82,4.75,-5,0x56beff,46,13);
+    }
+    crag(rear,0,-.55,-3.25,4.8,13,2.37,dark);
+    const profile=[[-3.68,-.3],[-3.93,3.22],[-3.14,7.99],[-1.95,9.18],[1.81,9.87],[3.43,7.96],[3.94,4.5],[3.78,-.3]];
+    prism(rear,profile,1.42,0x515775,0,0,-1.54,.19);
+    gouges(rear,0,5.03,-.63,1.14);
+    for(let i=-2;i<=2;i++)crag(rear,1.57*i,-.19,-1.07,1.34,rnd(1.34,2.26),.94);
+    for(const s of [-1,1]){
+      seam(rear,s*3.88,.51,-.34,2.56);
+      crag(rear,s*3.74,-.41,-.92,.79,s<0?6.68:4.09,.81,stone,s*.24);
+      crag(rear,s*5.68,-.42,-1.39,1.46,rnd(2.5,3.45),1.32);
+    }
+    light(rear,-2.4,6.37,3.57,0x9fcfff,29,10.7);
+    light(rear,3.8,2.73,1.18,0xffaf49,7,6);
+  }
+  function heap(x,z,r,h,detail){
+    const n=19,ring=[],tilt=rnd(-.27,.27),phase=rnd(0,turn);
+    function surface(a,f){
+      const ripple=Math.sin(a*3+phase)+.53*Math.cos(a*5+f);
+      const y=h*(1-f**1.48+.26*ripple*f*(1-f));
+      return [x+r*(f*Math.cos(a)+tilt*(1-f)),y,z+r*f*Math.sin(a)];
+    }
+    for(const f of [1,.81,.65,.48,.31,.16,0]){
+      ring.push(Array.from({length:n},(_,i)=>{
+        const p=surface(i*turn/n,f);
+        p[1]-=f?rnd(.014,.168):0;
+        return p;
+      }));
+    }
+    const faces=gold.map(()=>[]);
+    for(let k=1;k<ring.length;k++)for(let i=0;i<n;i++){
+      const j=(i+1)%n,lo=ring[k-1],hi=ring[k];
+      pick(faces).push(...lo[i],...hi[i],...lo[j]);
+      pick(faces).push(...hi[i],...hi[j],...lo[j]);
+    }
+    faces.forEach((arr,i)=>{if(arr.length)mesh(rear,triangles(arr),gold[i]);});
+    for(let i=0;i<detail;i++){
+      const a=rnd(-.45,pi+.45),f=Math.sqrt(rnd())*.931;
+      const [u,y,v]=surface(a,f);
+      coin(rear,u,y-.035,v,rnd(.103,.236));
+      if(i%19===0){
+        const flare=group(rear,u,y+.13,v);
+        for(const s of [-1,1])box(flare,0,0,0,.026,s<0?.094:.174,.028,glint).rotation.z=s*pi/4;
+      }
+    }
+  }
+  function chest(x,y,z,angle){
+    const g=group(rear,x,y,z);
+    g.rotation.set(.06,angle,angle*.21);
+    box(g,0,.56,0,2.44,1.11,1.29,oak,.06);
+    bar(g,[-1.22,1.07,0],[1.22,1.07,0],.661,0x8b3c22,10);
+    for(const s of [-1,1]){
+      bar(g,[s*.97,1.07,0],[s*1.14,1.07,0],.723,brass,10);
+      box(g,s*1.054,.54,0,.17,1.13,1.385,brass,.018);
+    }
+    box(g,0,1.07,.667,2.53,.144,.088,brass,.019);
+    box(g,0,1.06,.755,.41,.41,.12,0xffbf4a,.047).rotation.z=pi/4;
+    box(g,0,1.06,.817,.17,.17,.052,iron,.03).rotation.z=pi/4;
+  }
+  function scale(x,y,z,size,angle){
+    // Overlapping shed scales with a folded ridge. A single one is as
+    // large as the smith's anvil, with no complete animal in view.
+    const g=group(rear,x,y,z);
+    g.rotation.set(-.58,angle,angle*.44);
+    g.scale.setScalar(size);
+    const rim=[[-1,.1,0],[-.84,.97,0],[0,1.31,0],[.89,.91,0],[1,0,0],[.68,-.8,0],[0,-1.73,0],[-.79,-.68,0]];
+    const colors=[0x306468,0x538a88,0x317074,0x1b464a,0x143846,0x184150,0x286070,0x1c525f];
+    for(let i=0;i<rim.length;i++){
+      const a=rim[i],b=rim[(i+1)%rim.length];
+      mesh(g,triangles([...b,...a,0,.15,.55]),colors[i]);
+      bar(g,a,b,.042,0xbe985f,5);
+    }
+    bar(g,rim[6],[0,.15,.55],.055,0x83c9bc,5,.109);
+    bar(g,[0,.15,.55],rim[2],.109,0x83c9bc,5,.04);
+  }
+  function treasure(){
+    for(const s of [-1,1]){
+      pillar(rear,s*8.2,-.5,-2.16,2.34,17.86);
+      pillar(rear,s*7.4,-1,-16.65,1.76,18.4);
+    }
+    // Successive ridgelines frame a broad channel pressed into the gold.
+    for(const pile of [[-2.58,-18.2,8.44,10.32,102],[5.8,-13.32,6.97,7.41,97],[-7,-12.64,7.12,6.6,93],
+                      [1.32,-10.78,5.79,5.77,126],[-3.9,-7.05,5.47,4.26,175],
+                      [4.79,-6.04,5.52,4.9,163],[-.22,-4.19,3.86,2.82,119]])heap(...pile);
+    chest(-3.35,3.26,-6.5,.47);
+    chest(3.53,3.44,-4.46,-.58);
+    chest(.28,4.97,-10.37,-.32);
+    scale(-2.09,2.65,-3.17,1.04,.39);
+    scale(-3.74,2.21,-2.2,.91,-.32);
+    scale(5.01,2.09,-2.35,1.12,-.6);
+    rubble(rear,9,1.97);
+    crag(rear,-1,-.24,-.43,1.14,3.47,.39,stone);
+    seam(rear,1.6,1.43,-.36,2.77);
+    light(rear,-2,7.65,-4.1,0xffb349,93,17);
+    light(rear,.91,11.59,-10.6,0xffcb62,92,19);
+    light(rear,-3.58,4.39,.59,0x86e7ff,14,8);
+    const mist=glow(rear,0,8,-9,22,0xffac45,.14);
+    mist.raycast=()=>{};
+  }
+  // Permanent side bays retain evidence from earlier breakthroughs even as
+  // the far end changes. Each relief faces the aisle and stays behind its edge.
+  for(let i=0;i<stage;i++){
+    const depth=i===stage-1?length-i*step:step;
+    const z=-i*step-depth/2;
+    for(const s of [-1,1]){
+      seed=2718+67*i+s;
+      const wall=group(wings,s*9,0,z);
+      wall.rotation.y=-s*pi/2;
+      box(wall,0,8.55,-1.33,depth+.29,18.5,.51,0x161d30);
+      for(let d=-depth/2;d<depth/2;d+=.95){
+        crag(wall,d+.24,-.54,-1.15,.96,rnd(10,17),.64,i===0?dark:stone);
+      }
+      const relief=group(wall);
+      relief.scale.x=Math.min(1,depth/3.84);
+      if(i===0){
+        post(relief,-1.64,8.19,-.24);
+        post(relief,1.64,8.19,-.24);
+        box(relief,0,5.75,-.24,3.65,.44,.46,oak,.05);
+        traces(relief,0,3.53,-.11,s>0);
+        rubble(relief,1.59,1.05);
+        if(s<0)lantern(relief,.12,5.18,-.22);
+      }else if(i===1){
+        prism(relief,[[-1.88,-.27],[1.87,-.27],[1.76,6.5],[1.47,8.3],[-1.3,8.76],[-1.89,6.04]],.6,0x4a5670,0,0,-.79,.105);
+        if(s<0)gouges(relief,0,4.27,-.376,.59);
+        else pillar(relief,.71,-.26,-.84,.75,13);
+        seam(relief,s*.32,.52,-.18,2.24);
+        crag(relief,-1.57,-.18,-.67,.75,11.58,.706);
+        crag(relief,1.58,-.3,-.54,.61,7.83,.57);
+      }else{
+        pillar(relief,-.83,-.43,-1.03,.96,16.68);
+        seam(relief,.72,.48,-.19,1.97);
+      }
+    }
+    light(wings,0,5.65,z,[0xffb478,0x92bfff,0xffbb63][i],13*Math.min(1,depth/3),9.1);
+  }
+  seed=331;
+  shadow(rear,0,.009,0,26,3.25,.81);
+  if(stage===1){
+    oldSmithy();
+    return;
+  }
+  // Beyond the last timber the cave opens upwards. Backing planes keep
+  // the silhouette closed when viewed from either corner or from a jump.
+  box(rear,0,8,-22.1,48,24,.8,0x101829);
+  box(rear,0,17.79,-6.5,45,.9,36,0x1a2032);
+  box(rear,0,-.43,-11,36,.52,23,0x212536);
+  for(const s of [-1,1])box(rear,s*10.15,8,-11,.54,21,23.55,0x1a2132);
+  box(wings,0,13.04,-step+.12,22,9.3,1.09,0x22283a);
+  for(let i=-6;i<=6;i++){
+    const x=i*1.61;
+    crag(rear,x,-.29,-19,1.98,rnd(10,24),2.13,dark,rnd(-.98,.98));
+    bar(rear,[x,17.71,-7.6],[x+rnd(-.49,.49),rnd(10,15.2),-7.04],rnd(.81,1.91),pick(stone),7,.076);
+    bar(wings,[x,13.72,-step-.91],[x+.4,rnd(8.6,10.5),-step-1.04],1.66,pick(dark),6,.26);
+  }
+  box(rear,0,.39,-.93,21,1.04,.73,0x292b38);
+  if(stage===2)rift();
+  else treasure();
+};
+
+</script>
+<script>
 /* Basalt and paving from the Blender kit form the fixed vault. Extend the
  * playable floor toward +Z without moving the shop or any saved furniture. */
 window.buildWorkshop = function buildWorkshop(w,kit) {
   'use strict';
   const {group,box,mesh,triangles,shadow}=w;
   const room=group(w.scene),tiles=group(w.scene);
+  room.name='workshopShell';
+  const originalEnd=10.8,step=ForgeBalance.values.expansionStep;
   const stone=kit.getObjectByName('EF_Grotto · Basalt · broken seam');
   const floor=kit.getObjectByName('EF_Floor');
   const crossbeams=[];
@@ -4606,32 +4984,38 @@ window.buildWorkshop = function buildWorkshop(w,kit) {
     const extra=Number.isFinite(extension)?Math.max(0,Math.min(18,extension)):0;
     if(extra===length)return;
     room.traverse(o=>{
-      if(o.isMesh){o.geometry.dispose();o.material.dispose();}
+      if(o.isMesh||o.isSprite){
+        if(o.isMesh)o.geometry.dispose();
+        o.material.dispose();
+      }
       if(o.isLight)o.dispose();
     });
     room.clear();
     length=extra;
     seed=1067;
-    const back=10.8+extra;
+    const back=originalEnd+extra;
+    const stage=Math.min(3,Math.ceil(extra/step));
     paving(back);
-    gallery(0,back,Math.PI,18.5);
+    // Leave the original side walls and timbers at the same coordinates.
+    // Only the end wall is broken through when the next bay is revealed.
     const front=-7;
-    for(const side of [-1,1])gallery(side*9,(back+front)/2,-side*Math.PI/2,back-front+.4);
-    // Dark backing is behind the gold chamber, never between it and the smith.
+    for(const side of [-1,1]){
+      gallery(side*9,(originalEnd+front)/2,-side*Math.PI/2,originalEnd-front+.4);
+    }
     box(room,0,4.5,-20.7,39,16,.8,0x080f1a);
-    box(room,0,9.38,(back-15)/2,22,.52,back+16,0x151e2c);
-    for(let z=-5.3;z<back+.99;z+=2.44){
+    const ceiling=originalEnd+Math.min(extra,step);
+    box(room,0,9.38,(ceiling-15)/2,22,.52,ceiling+16,0x151e2c);
+    for(let z=-5.3;z<ceiling+.5;z+=2.44){
       const rock=box(room,0,9.11,z,20,.84,2.78,pick([0x242b39,0x202c3d,0x263547]),.28);
       rock.rotation.x=(rand()-.5)*.16;
     }
     crossbeams.length=0;
-    for (const z of [-2.36,1.41,5.8,9.22])truss(z);
-    for (let z=13.22;z<back-.7;z+=4)truss(z);
-    const bays=Math.ceil(extra/6);
-    for(let i=0;i<bays;i++){
-      const lamp=new THREE.PointLight(0xffad5a,14*Math.min(1,extra/4),9,1.72);
-      lamp.position.set(0,5.36,10.8+(i+.62)*extra/bays);
-      room.add(lamp);
+    for(const z of [-2.36,1.41,5.8,9.22])truss(z);
+    if(!stage){
+      gallery(0,back,Math.PI,18.5);
+    }else{
+      if(step>=2.5)truss(ceiling-1);
+      buildWorkshopBays(w,room,originalEnd,extra,step,stage);
     }
     room.traverse(item=>item.castShadow=false);
     w.batch(room);
@@ -5545,14 +5929,6 @@ window.buildTools=function(w) {
   for(let j=0;j<10;j++) bar(hammer,[1.052+j*.098,0,0],[1.142+j*.098,0,0],.14,j%2?0x512729:0x67352c,10,.144);
   for(const x of [.448,.934,2.06]) bar(hammer,[x,0,0],[x+.099,0,0],.173,gold,10);
   bar(hammer,[2.157,0,0],[2.249,0,0],.153,trim,10,.094);
-  // The leather loop is part of the grip, so it leaves with the hammer.
-  // Its oval opening passes around the wide sides of the horn.
-  const eyeRadius=.5,leather=.05,eyeHeight=.88;
-  const eye=group(hammer,2.22+(eyeRadius+leather)*eyeHeight,0,0);
-  eye.name='hammerEye';
-  const loop=mesh(eye,new T.TorusGeometry(eyeRadius,leather,8,28),0x974820);
-  loop.rotation.x=Math.PI/2;
-  loop.scale.set(eyeHeight,1.265,1.8);
   bar(hammer,[2.17,0,0],[2.276,0,0],.118,brass,10,.105);
   box(hammer,0,0,0,.744,1.022,.744,iron,.103);
   for(const s of [-1,1]){
@@ -5564,16 +5940,28 @@ window.buildTools=function(w) {
   box(hammer,0,0,.42,.301,.301,.052,trim,.018).rotation.z=.785;
   box(hammer,0,0,.459,.149,.149,.055,0xf3aa43,.018).rotation.z=.785;
   batch(hammer);
+  // Keep the oval loop out of the batch. Taking it off the handle also
+  // removes its hit area from both the hand and the swinging hammer.
+  const eyeRadius=.5,leather=.05,eyeHeight=.88;
+  const eye=mesh(hammer,new T.TorusGeometry(eyeRadius,leather,8,28),0x974820,2.22+(eyeRadius+leather)*eyeHeight);
+  eye.name='hammerEye';
+  eye.rotation.x=Math.PI/2;
+  eye.scale.set(eyeHeight,1.265,1.8);
   // Attach the movable hammer only after fixed furniture has been batched.
-  function hangHammer(){
+  function syncHammer(held){
+    if(held){
+      eye.removeFromParent();
+      return;
+    }
     if(hammer.parent===cradle)return;
+    if(!eye.parent)hammer.add(eye);
     cradle.add(hammer);
     const size=.54;
     hammer.rotation.set(0,0,Math.PI/2,'XYZ');
     hammer.scale.setScalar(size);
     hammer.position.set(0,-size*(eye.position.x+(eyeRadius-leather)*eyeHeight),0);
   }
-  return {hammer,hangHammer,supplies,anvil};
+  return {hammer,syncHammer,supplies,anvil};
 };
 })(THREE);
 
@@ -6022,7 +6410,7 @@ window.buildStations = function buildStations(w, world) {
     // Filling is a brief action. Extending the solidification time should
     // leave metal cooling in the mold, not suspend a second pot over the bench.
     const cooled = work.stage==='casting' ? clamp(work.timer) : 1;
-    const t = clamp(cooled*Math.max(1,ForgeBalance.values.castTime/1.25));
+    const t = clamp(cooled*Math.max(1,model.castTime/1.25));
     pouring = pouring && t<1;
     const amount = pouring ? clamp((t-.19)/.58) : 1;
     const intensity = 1-clamp((cooled-.09)/.91);
@@ -6180,11 +6568,15 @@ window.buildStations = function buildStations(w, world) {
   function updateStations(time,s,age,color,player,jobs,colors) {
     // Only the latest pour owns the vessel. Previous ingots continue cooling
     // independently, and carrying a remaining portion never fills an idle mold.
-    let latest=null;
+    let latest=null,youngest=Infinity;
     for(const mold of molds){
       const work=jobs[mold.id];
       mold.root.visible=(work?.stage==='casting'||work?.stage==='cast')&&w.layout.present(mold.id);
-      if(mold.root.visible&&work.stage==='casting'&&(!latest||work.timer<jobs[latest.id].timer))latest=mold;
+      if(!mold.root.visible)continue;
+      mold.castTime=ForgeCore.castingTime(ForgeCore.oreFor(work));
+      // Progress fractions are not comparable across metals with different cooling rates.
+      const elapsed=work.timer*mold.castTime;
+      if(work.stage==='casting'&&elapsed<youngest){latest=mold;youngest=elapsed;}
     }
     for(const mold of molds){
       if(!mold.root.visible)continue;
@@ -7683,7 +8075,7 @@ window.createForgeScene = function(canvas,field) {
   storageGlow.visible=false;
   scene.add(storageGlow);
   const hearth=buildHearth(w);
-  const {hammer,hangHammer,supplies,anvil}=buildTools(w,world);
+  const {hammer,syncHammer,supplies,anvil}=buildTools(w,world);
   const tools={hammer};
   const stations=buildStations(w,world);
   // Keep a separate ray target for the projecting pickup shelf. Materials
@@ -7954,6 +8346,7 @@ window.createForgeScene = function(canvas,field) {
     stations(time,s,stageAge,colors(jobs.mold?.ore||s.ore,jobs.mold||s),p,jobs,colors);
     updateBlades(s,reduced?0:bob,colors);
     quenchLift.update(dt,s,blades.get('player'),reduced);
+    syncHammer(field.held()==='hammer');
     if(s.stage==='forging'){
       if(hammer.parent!==w.moving.anvil)w.moving.anvil.add(hammer);
       const t=s.progress;
@@ -7970,7 +8363,7 @@ window.createForgeScene = function(canvas,field) {
       hammer.position.set(mix(strikeX,1.79,swing),3.49-t*.15+.83*swing,2.65+strikeX*.09+.1*swing);
       hammer.rotation.set(.05,-.46,-.72*swing,'XYZ');
       hammer.scale.setScalar(.85);
-    }else if(field.tool!=='hammer')hangHammer();
+    }
     if(breakAge<.66){
       breakAge+=dt;
       for(const {m,p,v} of shards){
@@ -8512,7 +8905,7 @@ window.forgeMenus=function(options) {
     const icon=ore&&!['hematite','magnetite','meteor'].includes(item.id)?'ore':item.id;
     const price=n(item.cost)+' G';
     const reason=item.locked?'<b class="lock-reason">강화 트리에서 해금</b>':'';
-    const heading='<h3>'+item.name+reason+'<small>재고 '+n(item.owned)+'개 · 수령 대기 '+n(item.waiting)+'개</small></h3>';
+    const heading='<h3>'+item.name+reason+'</h3>';
     let description=item.description;
     if(item.kind==='fuel'){
       const seconds=Math.round(window.ForgeBalance.values[item.id+'Duration']/game.stats().fuelRate);
