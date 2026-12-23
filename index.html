@@ -2600,12 +2600,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const started = raw?.oreUnits || raw?.additiveUnits;
     // A rebalance can shrink the pot. Never discard ore that was already paid for.
     const oreUnits = ORES.some(o => o.id === raw?.ore) ? int(raw.oreUnits, 0, MAX_CHARGE) : 0;
-    const oreRequired = Math.max(limit, oreUnits);
+    const molten = oreUnits > 0 && (raw.stage === 'molten' || raw.stage === 'carrying');
+    const oreRequired = molten ? int(raw.oreRequired ?? limit, oreUnits, MAX_CHARGE) : Math.max(limit, oreUnits);
     const additiveRequired = int(started ? raw.additiveRequired ?? B.additiveCount : B.additiveCount, 1, 1000);
     const additiveUnits = ADDITIVES.some(o => o.id === raw?.additive) ? int(raw.additiveUnits, 0, additiveRequired) : 0;
     const ids = (list,count) => Array.from({length:count},(_,i)=>int(list?.[i]));
-    const oreTypes = Array.from({length:oreUnits}, (_,i) => byId.has(raw.oreTypes?.[i]) ? raw.oreTypes[i] : raw.ore);
-    return {ore:oreTypes[0] || '', oreTypes, oreUnits, oreRequired,
+    // Molten metal is homogeneous. Each pour reduces the remaining portions,
+    // while even the last portion retains the entire original alloy recipe.
+    const recipeSize = molten && Array.isArray(raw.oreTypes) && raw.oreTypes.length
+      ? Math.min(raw.oreTypes.length, MAX_CHARGE) : oreUnits;
+    const oreTypes = Array.from({length:recipeSize}, (_,i) => byId.has(raw.oreTypes?.[i]) ? raw.oreTypes[i] : raw.ore);
+    return {...(molten ? {stage:'molten',heat:clamp(raw.heat ?? 100,0,100)} : {}),
+      ore:oreTypes[0] || '', oreTypes, oreUnits, oreRequired,
       additive:additiveUnits ? raw.additive : '', additiveUnits, additiveRequired,
       oreIds:ids(raw?.oreIds,oreUnits), additiveIds:ids(raw?.additiveIds,additiveUnits),
       ready:oreUnits > 0 && (!additiveUnits || additiveUnits === additiveRequired), away:!!raw?.away};
@@ -3063,16 +3069,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         reset();
         return event('place','빈 도가니를 내려놓았습니다.');
       }
-      if (s.stage==='loaded') {
+      if (s.stage==='loaded' || s.stage==='carrying') {
         s.crucible=pot({...s,oreIds:c.oreIds,additiveIds:c.additiveIds,
           additiveRequired:c.additiveRequired});
         reset();
         return event('place','도가니를 내려놓았습니다.');
       }
       if (c.away) return blocked('도가니를 사용 중입니다.');
+      const molten = c.stage==='molten';
+      if (molten && (unload || s.stage!=='idle')) return blocked('쇳물이 든 도가니입니다.');
       if (s.stage==='idle') {
-        if (c.ready && !unload) {
-          Object.assign(s,{stage:'loaded',ore:c.ore,oreTypes:[...c.oreTypes],oreRequired:c.oreRequired,oreUnits:c.oreUnits,
+        if (molten || (c.ready && !unload)) {
+          Object.assign(s,{stage:molten?'carrying':'loaded',heat:molten?c.heat:0,
+            ore:c.ore,oreTypes:[...c.oreTypes],oreRequired:c.oreRequired,oreUnits:c.oreUnits,
             additive:c.additive,additiveUnits:c.additiveUnits});
           // Keep individual piece identities in the vessel until the melt is poured.
           c.away=true;
@@ -3685,13 +3694,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
           break;
         case 'treat': {
-          const bonus = Math.max(0, Number(options.bonus) || 0);
-          const sustain = 0.22 + 1.6 * (1 - 1 / (1 + bonus));
+          // Every lift breaks the water surface. Only a confirmed result rings.
+          this.burst(t, 680, 0.18, 0.17, 0.012);
           this.burst(t, 2560, 0.08, 0.13, 0.01);
+          const great = options.treatment === 'great';
+          if (!great && options.treatment !== 'success') break;
+          const bonus = Math.max(0, Number(options.bonus) || 0);
+          const sustain = (great ? 0.92 : 0.54) + 1.1 * (1 - 1 / (1 + bonus));
           this.tone(t, 824, 0.108, sustain);
           this.tone(t, 829, 0.042, sustain * 0.89);
           this.tone(t, 2168, 0.051, sustain * 0.64);
           this.tone(t, 3550, 0.028, sustain * 0.36);
+          if (great) {
+            // A second beating pair an octave up lingers over the blade's ring.
+            this.tone(t, 1648, 0.068, sustain * 0.82);
+            this.tone(t, 1655, 0.026, sustain * 0.74);
+            this.tone(t, 4348, 0.018, sustain * 0.31);
+          }
           break;
         }
         case 'critical': {
@@ -6711,7 +6730,7 @@ if(root)root.ForgeWalk=api;
       if(action==='buyIron')t.boughtIron=true;
       if(t.step===11&&(t.boughtIron||s.delivery[starter.id]||loaded))t.step=12;
       if(t.step===12&&(loaded||[s,f].some(w=>starterMetal(w)&&['loaded','smelting','molten','carrying'].includes(w.stage))))t.step=13;
-      if(t.step===13&&(f?.stage==='molten'||s.stage==='carrying'))t.step=14;
+      if(t.step===13&&(f?.stage==='molten'||s.stage==='carrying'||s.crucible.stage==='molten'))t.step=14;
       if(t.step===14&&hasMold())t.step=15;
       if(t.step===15&&action==='pour'){t.step=16;t.left=B.farewellTime;}
       return prev!==t.step;
@@ -7221,6 +7240,90 @@ function weakBand(surface,lo,hi){
   };
 }
 
+// One transient effect for the smith's hand. Only the removal event starts it.
+// Blade models are pooled, so neither a model nor a saved finish owns the cue.
+window.forgeQuenchLift=function(w){
+  const root=new T.Group();
+  const strip=new Uint8Array(256*4);
+  for(let i=0;i<256;i++){
+    const x=i/255*2-1;
+    const light=.62*Math.exp(-x*x*36)+.38*Math.exp(-x*x*4.5);
+    strip.set([255,255,255,Math.round(light*255)],4*i);
+  }
+  const map=new T.DataTexture(strip,256,1);
+  map.magFilter=map.minFilter=T.LinearFilter;
+  map.needsUpdate=true;
+  const luminous={transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
+  // Both layers borrow the actual tapered blade surface. Its U coordinate
+  // goes from the tang to the tip, regardless of the number of hammer blows.
+  const sweep=new T.Mesh(undefined,new T.MeshBasicMaterial({...luminous,map}));
+  const trail=new T.Mesh(undefined,new T.MeshBasicMaterial({...luminous,vertexColors:true,color:0xffcb72}));
+  sweep.name='quenchSweep';
+  trail.name='quenchAfterglow';
+  const halo=w.glow(root,0,.1,0,1,0xa7ecff,0);
+  const drops=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshPhongMaterial({
+    color:0x91d8ea,specular:0x8fb9ca,shininess:22,transparent:true,depthWrite:false
+  }),9);
+  drops.name='quenchDrops';
+  drops.frustumCulled=false;
+  root.add(sweep,trail,drops);
+  for(const part of root.children)part.raycast=()=>{};
+  const bead=new T.Object3D(),down=new T.Vector3(),axis=new T.Vector3(0,1,0),inverse=new T.Quaternion();
+  let owner,age,pass,duration,great;
+  function start({result,treatment,bonus}){
+    owner=result;
+    age=0;
+    great=treatment==='great';
+    sweep.visible=halo.visible=great||treatment==='success';
+    trail.visible=great;
+    drops.visible=!sweep.visible;
+    const gain=1-1/(1+Math.max(0,bonus||0));
+    pass=(great?.79:.62)+gain*.16;
+    duration=drops.visible?.55:pass+(great?.48+gain*.34:.08);
+    map.repeat.x=great?1.45:2.8;
+    sweep.material.color.set(great?0xffe9ae:0x9edfff);
+    halo.material.color.copy(sweep.material.color);
+  }
+  function update(dt,work,model,reduced){
+    if(!owner)return;
+    age+=dt;
+    if(age>=duration||work.stage!=='treated'||work.result!==owner||!model){
+      root.removeFromParent();
+      owner=null;
+      return;
+    }
+    const {blade,length,sheen}=model;
+    if(root.parent!==blade)blade.add(root);
+    if(drops.visible){
+      // Water falls down in the view, even as the blade tilts in the hand.
+      down.set(0,-1,0).applyQuaternion(inverse.copy(blade.quaternion).invert());
+      bead.quaternion.setFromUnitVectors(axis,down);
+      for(let i=0;i<drops.count;i++){
+        const t=Math.max(0,age-(i*7%9)*.017),size=.023+(i*3%7)*.003;
+        bead.position.set(length*(.39-i*.099+.032*Math.sin(i*5)),.105,(i%2?1:-1)*(.14+t*.13));
+        bead.position.addScaledVector(down,(.48*t+7.4*t*t)*(reduced?.4:1));
+        bead.scale.set(size,size*(1+2.7*t),size);
+        bead.updateMatrix();
+        drops.setMatrixAt(i,bead.matrix);
+      }
+      drops.instanceMatrix.needsUpdate=true;
+      drops.material.opacity=.89*clamp((duration-age)/.2);
+      return;
+    }
+    sweep.geometry=trail.geometry=sheen.geometry;
+    const front=age/pass,fade=clamp((duration-age)/(duration-pass));
+    const power=clamp(age/.09)*clamp((1.1-front)*5)*(reduced?.76:1);
+    map.offset.x=.5-front*map.repeat.x;
+    sweep.material.opacity=power*(great?1:.62);
+    halo.position.x=length*(.5-clamp(front));
+    halo.scale.setScalar(great?1.95:1.01);
+    halo.material.opacity=power*(great?.91:.44);
+    trail.material.opacity=.52*clamp((front-.42)*1.8)*fade*fade;
+  }
+  return {start,update};
+};
+
 window.forgeBlade=function(w){
   const {scene,box,group,mesh,cyl,bar,glow,prism,batch}=w;
   // Each hit lengthens the taper, creates a ridge and narrows the edge.
@@ -7351,6 +7454,7 @@ window.forgeBlade=function(w){
     }
     sheen.geometry.dispose();
     sheen.geometry=w.triangles(sets.flat());
+    sheen.geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs.flat(),2));
     sheen.geometry.setAttribute('color',new T.Float32BufferAttribute(reflection,4));
     handle.position.x=length/2;
     tongs.position.x=length/2-.028;
@@ -7394,7 +7498,7 @@ window.forgeBlade=function(w){
     heatGlow.material.color.copy(hotColor);
     heatGlow.material.opacity=dipped?0:heat*.48;
   }
-  return {blade,surface,update,outline,get length(){return length;}};
+  return {blade,surface,sheen,update,outline,get length(){return length;}};
 };
 })(THREE);
 
@@ -7663,6 +7767,7 @@ window.createForgeScene = function(canvas,field) {
   const hot=lamp(0xff590e,0,3,0,2.96,2.65);
   w.moving.anvil.add(hot);
   const hands=forgeHands(w,renderer,tools,field);
+  const quenchLift=forgeQuenchLift(w);
   furniture.build();
   hammer.traverse(m=>m.castShadow=false);
   const bladeShadow=w.shadow(w.moving.anvil,0,2.591,2.65,2.41,.94,.61);
@@ -7757,6 +7862,7 @@ window.createForgeScene = function(canvas,field) {
     }
   }
   function event(e,u) {
+    if(e.type==='treat')quenchLift.start(e);
     if(e.type==='fuelRejected')withdrawal=.4;
     if(e.type==='burn')shatter();
     if(e.type==='strike'||e.type==='coldStrike') {
@@ -7847,6 +7953,7 @@ window.createForgeScene = function(canvas,field) {
     materials.update(s);
     stations(time,s,stageAge,colors(jobs.mold?.ore||s.ore,jobs.mold||s),p,jobs,colors);
     updateBlades(s,reduced?0:bob,colors);
+    quenchLift.update(dt,s,blades.get('player'),reduced);
     if(s.stage==='forging'){
       if(hammer.parent!==w.moving.anvil)w.moving.anvil.add(hammer);
       const t=s.progress;
@@ -8801,11 +8908,14 @@ function target(x,y){
   }
   if(basket&&raw)return {};
   if(crucible){
-    if(s.stage==='loaded'||s.stage==='emptyPot')return {action:'pot'};
+    if(['loaded','emptyPot','carrying'].includes(s.stage))return {action:'pot'};
     const c=s.crucible;
     if(!c.away){
-      if(raw)return {action:'pot'};
-      if(!hand)return {action:'pot',name:c.ready?'도가니':materialName(c.additive||c.ore)||'빈 도가니'};
+      if(raw)return c.stage==='molten'?{}:{action:'pot'};
+      if(!hand){
+        const name=c.stage==='molten'?workName(c):c.ready?'도가니':materialName(c.additive||c.ore)||'빈 도가니';
+        return {action:'pot',name};
+      }
     }
   }
   if(wood&&(!hand||s.stage==='fuel'&&s.fuelId==='wood'&&s.count<game.stats().carryLimit))
@@ -8868,9 +8978,8 @@ function feedback(e){
   if(!e.ok){sound.play('error');notice(e.message);return;}
   if(e.type==='treat'){
     sound.setQuench(0,0);
-    sound.play('treat',{bonus:e.bonus});
-    const digits=e.treatmentMult>1&&e.treatmentMult<1.005?4:2;
-    notice(e.message+'　×'+e.treatmentMult.toFixed(digits)+'　·　'+n(e.price)+' G');
+    scene.event(e);
+    sound.play('treat',{treatment:e.treatment,bonus:e.bonus});
   }else if(e.type!=='tank'){
     sound.play(({putback:'place',fit:'place',smelt:'ignite',reheat:'heat',lift:'pickup',take:'pickup',equip:'pickup'})[e.type]||e.type);
   }
@@ -9131,7 +9240,7 @@ canvas.addEventListener('pointerdown',e=>{
       if(!freeCursor)look();
       return;
     }
-    if((s.crucible.oreUnits||s.crucible.additiveUnits)&&target(x,y).action==='pot'&&scene.potAt(x,y)){
+    if(s.crucible.stage!=='molten'&&(s.crucible.oreUnits||s.crucible.additiveUnits)&&target(x,y).action==='pot'&&scene.potAt(x,y)){
       feedback(field.use('crucible',{unload:true}));
       return;
     }
