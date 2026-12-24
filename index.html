@@ -660,7 +660,7 @@ header,#menu {z-index:3}
       </svg>
     </div>
     <strong>자유를 되찾았습니다</strong>
-    <p>완성한 검 <b id="freedomValue"></b></p>
+    <p>최고 판매가 <b id="freedomValue"></b></p>
   </div>
   <div id="objective" role="status" aria-live="polite" hidden></div>
   <div id="aim"></div>
@@ -733,11 +733,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ['emergencySupply','재료와 골드 부족 시 원석 지원 (0 끔, 1 켬)',1,0,1],
     ['oreCount','도가니 기본 원석 용량',1,1,1000,1,'개'],
     ['additiveCount','제련 1회에 선택한 부가 재료 소모량',1,1,1000,1,'개'],
-    ['freedomGoal','해방에 필요한 완성 검 한 자루의 가치',1000000,1,Number.MAX_SAFE_INTEGER,1,'G'],
+    ['freedomGoal','해방에 필요한 검 한 자루의 판매가',1000000,1,Number.MAX_SAFE_INTEGER,1,'G'],
     ['valueFirst','단조 가치 강화 첫 단계 배율',1.5,1,10,.0001,'배'],
     ['valueGrowth','단조 가치 강화 2단계부터 단계당 배율',1.0264,1,10,.0001,'배'],
     ['priceFloor','검 최저 판매가',1,1,1000000,1,'G'],
-    ['fitTime','손잡이 조립 시간',.9,.05,120,.01,'초'],
+    ['fitDistance','손잡이 이동 거리 대비 드래그 거리',100,50,200,1,'%'],
     ['farewellTime','튜토리얼 마지막 인사 표시 시간',5,.1,60,.1,'초']
   ]);
   section('경제','가구 구매',[
@@ -2929,7 +2929,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       idealMin: Math.max(B.minHeat, ore.idealMin - margin),
       idealMax: Math.max(ore.idealMax, Math.min(B.maxHeat - 2, ore.idealMax + margin)), heatScore: s.heatScore,
       smeltingTime: ore.seconds / (1 + B.smeltingStep / 100 * r.furnace),
-      castTime: castingTime(ore), quenchTime: QUENCH_TIME, fitTime: B.fitTime,
+      castTime: castingTime(ore), quenchTime: QUENCH_TIME,
       heatingRate: rate(r.furnace), coolingRate: cooling(r.anvil, ore),
       power: power(r.power) * (100 + B.hammerStep * physicalRank('hammer',r.hammer)) / 100 * strikeFactor,
       strikeFactor,
@@ -3201,7 +3201,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (id === 'finished' || id === 'fitting') {
         s.progress = 1;
         s.length = s.result.length;
-        if (id==='finished') s.bestSwordValue=Math.max(s.bestSwordValue,s.result.price);
       }
     }
     if (id === 'hot' && !s.heat) s.stage = 'ingot';
@@ -3503,14 +3502,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (work.hits && ['placed','forging','forged','reheating','blade','quench','treated'].includes(stage)) {
         work.elapsed = Math.min(60, work.elapsed + dt);
       }
-      if (stage === 'fitting') {
-        work.timer = Math.min(1, work.timer + dt / B.fitTime);
-        if (work.timer > 1 - EPS) {
-          work.timer = 1;
-          work.stage = 'finished';
-          recordSword(work.result.price);
-        }
-      } else if (stage === 'smelting' || stage === 'casting') {
+      if (stage === 'smelting' || stage === 'casting') {
         const ore = oreFor(work);
         const seconds = stage === 'smelting' ? statsFor(work, s).smeltingTime : castingTime(ore);
         const effective = stage === 'smelting' ? Fire.exposure(fire,dt,ore.minPower,s.ranks) : dt;
@@ -3854,6 +3846,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return event('fit', '손잡이 조립 시작');
     }
 
+    // Keep the old saved fraction, but advance it only by a physical drag.
+    // The blade's existing quote becomes final without a timing bonus.
+    function fitHilt(progress, work = s) {
+      if (work?.stage !== 'fitting' || !work.result || !Number.isFinite(progress))
+        return blocked('조립 중인 검날이 필요합니다.');
+      work.timer = clamp(progress, work.timer, 1);
+      if (work.timer === 1) work.stage = 'finished';
+      return { ...event(work.stage === 'finished' ? 'finish' : 'fit', ''), progress: work.timer };
+    }
+
     function tank() {
       if (!s.tankOwned && s.stage !== 'quench') return blocked('냉각조가 필요합니다.');
       if (['forged','treated','blade'].includes(s.stage) && s.result) {
@@ -3898,6 +3900,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const { price } = s.result;
       s.gold = Math.min(Number.MAX_SAFE_INTEGER, s.gold + price);
       s.sold++;
+      recordSword(price);
       reset();
       return { ...event('sell', '+' + price + ' G'), price };
     }
@@ -3951,7 +3954,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return blocked('지금은 이 작업을 할 수 없습니다.');
     }
 
-    return { state, save, stats, starter, oreFor, materialName, takeAlloyTip, setRawIds, canHoldMaterial, basketItem, tick, tickFever, act, strike, buy, upgrades, economy, recordSword, touchTank, purchase, items,
+    return { state, save, stats, starter, oreFor, materialName, takeAlloyTip, setRawIds, canHoldMaterial, basketItem, tick, tickFever, act, strike, fitHilt, buy, upgrades, economy, recordSword, touchTank, purchase, items,
       upgradePrices, setUpgradePrices, resetUpgradePrices, upgradeRules, setUpgradeRules, upgradeRefund, resetUpgrades,
       readWork, setWork, extractWork, actAsHelper, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply };
   }
@@ -5353,7 +5356,7 @@ window.ForgeStallData=[
       text('◆',512,37,40,font(31),gold);
       for(let i=0;i<=visibleCount;i++){
         const own=i===visibleCount;
-        const [name,n]=own?['내 최고 기록',value]:records[start+i];
+        const [name,n]=own?['내 최고 판매가',value]:records[start+i];
         const y=own?428:103+i*104, ink=own?jade:ivory;
         if(own){
           rect(34,368,956,119,'#22353c');rect(34,368,956,3,'#77b6a4');
@@ -7653,7 +7656,7 @@ if(root)root.ForgeWalk=api;
     '달궈진 주괴를 모루 위에 올리세요',
     '좌클릭으로 망치를 집으세요',
     '주괴가 식기 전에 주괴를 두드리세요',
-    '완성된 검날이 마음에 들었다면 검날을 집고 손잡이 작업대에서 검으로 완성시키세요',
+    '검날을 손잡이 작업대에 올리고 손잡이를 검날 쪽으로 밀어 끼우세요',
     '완성된 검을 상인에게 판매하여 수익을 거두세요',
     '검 제작에 필요한 주괴를 만들기 위해선 원석을 제련해야 합니다. 상인에게서 도가니를 구매하세요',
     '구매한 가구는 원하는 위치에 우클릭하여 설치할 수 있습니다',
@@ -7734,7 +7737,7 @@ if(root)root.ForgeWalk=api;
     mold:['주물틀','쇳물 한 번 분량을 부어 주괴 한 개를 만듭니다. 여러 대를 설치할 수 있습니다.'],
     stock:['철제 광석 보관함','보관할 광석과 부가 재료를 넣어 두고 필요할 때 꺼냅니다.'],
     tank:['냉각조','창고에서 발견한 냉각조입니다. 용액에 검날을 담가 가치를 높일 수 있습니다.'],
-    hilt:['손잡이 작업대','단조한 검날에 손잡이를 달아 판매할 검으로 완성합니다.'],
+    hilt:['손잡이 작업대','손잡이를 검날 쪽으로 밀어 끼워 검을 완성합니다.'],
     furnace:['용광로와 풀무','원석을 녹이거나 주괴와 검날을 가열합니다.'],
     anvil:['모루','달군 금속을 망치로 두드려 검날을 만듭니다.'],
     wood:['장작 더미','용광로에 넣을 장작을 꺼냅니다.']
@@ -8441,8 +8444,6 @@ if(root)root.ForgeWalk=api;
       return true;
     }
     for(const [id,body] of Object.entries(drops))settleInBasket(id,body);
-    for(const w of Object.values(jobs))if(w.stage==='finished')game.recordSword(w.result.price);
-    syncRooms();
     // A pre-gate save can contain a blade soaking in a purchased bath.
     // Keep the blade even if the player's record no longer opens that room.
     if(jobs.tank&&!layout.owned('tank')){
@@ -8491,6 +8492,13 @@ if(root)root.ForgeWalk=api;
     function strike(u,hitMark){
       const result=game.strike(u,hitMark,gnome.pose.ready);
       if(result.gnomeHit)gnome.hit();
+      return result;
+    }
+    function fitHilt(progress){
+      if(held()||layout.carrying||!layout.present('hilt')||!jobs.hilt)
+        return blocked('손잡이를 끼울 수 없습니다.');
+      const result=game.fitHilt(progress,jobs.hilt);
+      if(result.type==='finish')update(result.type);
       return result;
     }
     update();
@@ -8580,6 +8588,7 @@ if(root)root.ForgeWalk=api;
       const station=({fuel:'furnace',bellows:'furnace',delivery:'shop'})[id]||id;
       if(layout.carrying||(isPiece(id)?!drops[id]?.rest:!layout.present(station)))return blocked('작업대가 없습니다.');
       const result=interact(id,args);
+      if(result.type==='sell')syncRooms();
       if(result.ok)update(result.type);
       return result;
     }
@@ -8622,14 +8631,12 @@ if(root)root.ForgeWalk=api;
       for(const [id,w] of Object.entries(jobs)){
         if(!isPiece(id)&&!layout.present(id))continue;
         if(id==='furnace'&&w.stage==='loaded'&&game.beginSmelt(w))changed=true;
-        if(!['smelting','casting','heating','reheating','hot','blade','placed','quench','forged','fitting'].includes(w.stage))continue;
+        if(!['smelting','casting','heating','reheating','hot','blade','placed','quench','forged'].includes(w.stage))continue;
         const stage=w.stage,hot=w.heat>0;
         game.tickStation(w,dt);
         if(w.stage==='idle'){delete jobs[id];game.ensureSupply();}
         if(stage!==w.stage||hot&&!w.heat)changed=true;
       }
-      // Finishing a hilt can beat several records in a single tick.
-      if(changed)syncRooms();
       if(Materials.tick(s,dt,layout.present('stock')||layout.carrying==='stock'))changed=true;
       if(physics.tickAll(drops,jobs,s,dt,layout))changed=true;
       for(const [id,body] of Object.entries(drops))if(settleInBasket(id,body))changed=true;
@@ -8643,7 +8650,7 @@ if(root)root.ForgeWalk=api;
         jobs:Object.fromEntries(Object.entries(jobs).map(([k,w])=>[k,{...w,rawIds:[...w.rawIds],rawTypes:[...w.rawTypes],oreTypes:[...w.oreTypes],result:w.result&&{...w.result}}])),
         drops:Object.fromEntries(Object.entries(drops).map(([k,b])=>[k,{...b}]))};
     }
-    return {layout,startPose,objective,purchase,resetUpgrades,...equipment,held,jobs,drops,get tool(){return tool;},hasWork,leaveAnvil,restHammer,release,pickup,canTake,take,use,gnome,strike,tick,save};
+    return {layout,startPose,objective,purchase,resetUpgrades,...equipment,held,jobs,drops,get tool(){return tool;},hasWork,leaveAnvil,restHammer,release,pickup,canTake,take,use,gnome,strike,fitHilt,tick,save};
   }
   const api={create};
   if(typeof module!=='undefined')module.exports=api;
@@ -8800,10 +8807,8 @@ function weakBand(surface,lo,hi){
   };
 }
 
-// One transient effect for the smith's hand. Only the removal event starts it.
-// Blade models are pooled, so neither a model nor a saved finish owns the cue.
-window.forgeQuenchLift=function(w){
-  const root=new T.Group();
+// The quench and final polish each sweep the UVs of the actual tapered blade.
+function sweepTexture(){
   const strip=new Uint8Array(256*4);
   for(let i=0;i<256;i++){
     const x=i/255*2-1;
@@ -8813,8 +8818,51 @@ window.forgeQuenchLift=function(w){
   const map=new T.DataTexture(strip,256,1);
   map.magFilter=map.minFilter=T.LinearFilter;
   map.needsUpdate=true;
-  const luminous={transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
+  return map;
+}
+const luminous={transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
+
+// Trigger only on a new seating event. Picking up the sword never has to wait.
+window.forgeHiltFlash=function(w){
+  const map=sweepTexture(),root=new T.Group();
+  const glint=new T.Mesh(undefined,new T.MeshBasicMaterial({...luminous,map,color:0xfff3d2}));
+  glint.name='hiltGlint';
+  root.add(glint);
+  const glow=w.glow(root,0,.1,0,1,0xffd48d,0);
+  glint.raycast=glow.raycast=()=>{};
+  let owner,age,strength;
+  function start(work){
+    owner=work;
+    age=0;
+    strength=clamp(Math.log10(Math.max(100,work.result.price)/100)/4);
+    map.repeat.x=3.4-1.7*strength;
+    glow.scale.setScalar(.82+strength*.8);
+  }
+  function update(dt,work,model,reduced){
+    if(!owner)return;
+    age+=dt;
+    const t=age/.53;
+    if(t>=1||work!==owner||!model){
+      root.removeFromParent();
+      owner=null;
+      return;
+    }
+    if(root.parent!==model.blade)model.blade.add(root);
+    glint.geometry=model.sheen.geometry;
+    const power=clamp(t*12)*clamp((1-t)*7)*(reduced?.55:1);
+    map.offset.x=.5-t*map.repeat.x;
+    glint.material.opacity=power*(.65+.35*strength);
+    glow.position.x=model.length*(.5-t);
+    glow.material.opacity=power*(.36+.5*strength);
+  }
+  return {start,update};
+};
+
+// One transient effect for the smith's hand. Only the removal event starts it.
+// Blade models are pooled, so neither a model nor a saved finish owns the cue.
+window.forgeQuenchLift=function(w){
+  const root=new T.Group(),map=sweepTexture();
   // Both layers borrow the actual tapered blade surface. Its U coordinate
   // goes from the tang to the tip, regardless of the number of hammer blows.
   const sweep=new T.Mesh(undefined,new T.MeshBasicMaterial({...luminous,map}));
@@ -8898,7 +8946,10 @@ window.forgeBlade=function(w){
   sheen.name='bladeSheen';
   sheen.raycast=()=>{};
   const haze=heatHaze(blade);
-  const handle=group(blade);
+  const handle=group(blade),gap=.8;
+  handle.name='swordGrip';
+  const tang=box(blade,0,0,0,gap+.1,.093,.145,0x677381,.018);
+  tang.name='swordTang';
   for(let i=0;i<9;i++) bar(handle,[.09+i*.083,0,0],[.17+i*.083,0,0],.115,i%2?0x682f29:0x4c2222);
   for(const x of [.12,.814]) bar(handle,[x-.038,0,0],[x+.038,0,0],.144,0xe1a648);
   bar(handle,[.874,0,0],[.993,0,0],.19,0xf3bb56,8);
@@ -9037,12 +9088,13 @@ window.forgeBlade=function(w){
     sheen.material.opacity=ratio*ratio*.88;
     haze(length,held,dipped?0:ratio,time);
     const pattern=forgeMetalFinish(work);
-    // Lower the guard onto the tang, then seat the grip along the blade axis.
-    const t=stage==='fitting'?work.timer:1;
-    const lift=(1-clamp(t/.63))**2, slide=1-clamp((t-.36)/.55);
-    handle.position.set(length/2+.76*slide*slide,.86*lift,0);
-    handle.rotation.x=.39*lift;
-    inlay.visible=t>=.86;
+    // Follow the hand, resisting slightly over the last fifth before snapping shut.
+    const fitting=stage==='fitting',t=fitting?work.timer:1;
+    const remaining=fitting?1-t+.5*Math.max(0,t-.8):0;
+    tang.visible=fitting;
+    tang.position.x=length/2+gap/2;
+    handle.position.x=length/2+gap*remaining;
+    inlay.visible=!fitting;
     tongs.visible=dipped||(held&&!heating&&!sword&&bars===1);
     tongs.scale.y=1-work.progress*.47;
     handle.visible=sword;
@@ -9058,7 +9110,7 @@ window.forgeBlade=function(w){
     heatGlow.material.color.copy(hotColor);
     heatGlow.material.opacity=dipped?0:heat*.48;
   }
-  return {blade,surface,sheen,update,outline,get length(){return length;}};
+  return {blade,surface,sheen,handle,gap,update,outline,get length(){return length;}};
 };
 })(THREE);
 
@@ -9372,6 +9424,7 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
   w.moving.anvil.add(hot);
   const hands=forgeHands(w,renderer,tools,field);
   const quenchLift=forgeQuenchLift(w);
+  const hiltFlash=forgeHiltFlash(w);
   furniture.build();
   hammer.traverse(m=>m.castShadow=false);
   const bladeShadow=w.shadow(w.moving.anvil,0,2.591,2.65,2.41,.94,.61);
@@ -9410,9 +9463,10 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
         blade.rotation.set(0,.21,.08*Math.sin(time*2)+.115);
         blade.scale.setScalar(Math.min(1,2.42/length));
       }else if(id==='hilt'){
-        blade.position.set(6.35,1.68,6.05);
+        // Leave room on the leather pad for the loose grip and exposed tang.
+        blade.position.set(6.35,1.68,5.96);
         blade.rotation.set(0,-Math.PI/2,0);
-        blade.scale.setScalar(.62);
+        blade.scale.setScalar(.60);
       }else if(id==='tank'){
         // The dip belongs to the blade, even after a reload or picking up another item.
         const elapsed=(1-work.heat/100)*B.quenchTime;
@@ -9466,6 +9520,7 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     }
   }
   function event(e,u) {
+    if(e.type==='finish')hiltFlash.start(field.jobs.hilt);
     if(e.type==='treat')quenchLift.start(e);
     if(e.type==='fuelRejected')withdrawal=.4;
     if(e.type==='burn')shatter();
@@ -9559,6 +9614,7 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     materials.update(s);
     stations(time,s,stageAge,colors(jobs.mold?.ore||s.ore,jobs.mold||s),p,jobs,colors);
     updateBlades(s,reduced?0:bob,colors);
+    hiltFlash.update(dt,jobs.hilt,blades.get('hilt'),reduced);
     quenchLift.update(dt,s,blades.get('player'),reduced);
     syncHammer(field.held()==='hammer');
     if(s.stage==='forging'){
@@ -9776,6 +9832,25 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
     return ray.intersectObject(hammer,true).some(visibleMesh);
   }
+  // Project the actual guard and pommel. This also follows benches placed at an
+  // angle or against a wall, where the close-up camera can tilt more steeply.
+  function gripAt(x,y,padding=13){
+    const model=blades.get('hilt');
+    if(!model||field.jobs.hilt?.stage!=='fitting')return null;
+    const {handle,gap}=model;
+    const a=screen(handle.localToWorld(V(0,0,0)));
+    const b=screen(handle.localToWorld(V(1,0,0)));
+    const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+    if(!a.visible||!b.visible||d2<16)return null;
+    const along=clamp(((x-a.x)*dx+(y-a.y)*dy)/d2);
+    if(Math.hypot(x-a.x-along*dx,y-a.y-along*dy)>Math.max(padding,.235*Math.sqrt(d2))){
+      ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
+      if(!ray.intersectObject(handle,true).some(visibleMesh))return null;
+    }
+    // Dotting pointer travel with this vector yields a fraction of the full gap.
+    const k=-100/(gap*B.fitDistance*d2);
+    return {x:dx*k,y:dy*k};
+  }
   function bladeAt(x,y) {
     const model=blades.get('player');
     if(!model||lastStage!=='forging'||!Number.isFinite(x)||!Number.isFinite(y))return null;
@@ -9786,7 +9861,7 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     return contact?clamp(blade.worldToLocal(contact.point).x/length,-.5,.5):null;
   }
   const merchant=()=>screen(shop.anchor.clone());
-  return {update,event,mark,weakOutline,bladeAt,hammerAt,aim,highlight,merchant,furnitureAt,placement,potAt,cabinetAt};
+  return {update,event,mark,weakOutline,bladeAt,hammerAt,gripAt,aim,highlight,merchant,furnitureAt,placement,potAt,cabinetAt};
 };
 })(THREE);
 
@@ -10474,6 +10549,7 @@ function inspect(id){
 }
 function leaveFocus(){
   if(!focus)return;
+  if(drag?.grip)drag=null;
   focus='';
   queuedMark=null;
   field.leaveAnvil();
@@ -10615,6 +10691,9 @@ const holdingFuel=()=>s.stage==='fuel'||(s.stage==='additive'&&s.rawTypes.every(
 // The hover label and click use the exact same target; only pickups have a name.
 function target(x,y){
   if(layout.carrying)return {action:scene.cabinetAt(walk.p,x,y)?'shelve':'install'};
+  if(focus==='hilt'&&field.jobs.hilt?.stage==='fitting'){
+    return scene.gripAt(x,y)?{action:'grip'}:{};
+  }
   if(s.stage==='forging'){
     if(game.stats().canSwing&&scene.hammerAt(x,y)&&scene.bladeAt(x,y)===null){
       return {action:'rest'};
@@ -10658,6 +10737,7 @@ function target(x,y){
     return {action:'wood',name:'장작'};
   if(station==='furnace'&&raw)return {action:holdingFuel()?'fuel':'needsPot'};
   if(station==='shop')return {action:hand?'sell':'shop'};
+  if(!hand&&station==='hilt'&&field.jobs.hilt?.stage==='fitting')return {action:'inspectHilt'};
   if(!hand)return {};
   if(station==='anvil'&&hand==='hammer')return {action:'use',id:'anvil'};
   if(hand==='work'&&(
@@ -10798,6 +10878,7 @@ function clickAt(x,y){
     case 'pump':if(!s.fire.cooldown)feedback(field.use('bellows'));break;
     case 'shop':show('shop');break;
     case 'sell':trade();break;
+    case 'inspectHilt':inspect('hilt');break;
     case 'use':{
       const e=field.use(id);
       // Keep walking and looking freely at the hearth and all casting benches.
@@ -10814,7 +10895,6 @@ function advance(){
     $('#play').classList.toggle('fevering',s.fever>0);
     return 0;
   }
-  const fitting=field.jobs.hilt?.stage==='fitting';
   const held=s.stage,fire=field.jobs.furnace?.stage;
   const casting=layout.ids.filter(id=>field.jobs[id]?.stage==='casting');
   const hot=s.stage==='forging'&&s.heat>0;
@@ -10825,7 +10905,6 @@ function advance(){
   bob=walk.tick(Math.min(.14,dt));
   game.tick(dt);
   const changed=field.tick(dt,walk.p);
-  if(fitting&&field.jobs.hilt?.stage==='finished')sound.play('finish');
   if(queuedMark!==null){
     if(s.stage!=='forging'||!s.heat||s.crit!==queuedMark.center)queuedMark=null;
     else if(game.stats().ready)strike(queuedMark.u,true);
@@ -10882,7 +10961,8 @@ function render(){
   $('#aim').hidden=free;
   $('#aim').classList.toggle('near',usable);
   scene.highlight(hit);
-  canvas.style.cursor=!free?'none':hit.action==='strike'?'crosshair':usable?'pointer':'default';
+  canvas.style.cursor=!free?'none':drag?.grip?'grabbing':hit.action==='grip'?'grab':
+    hit.action==='strike'?'crosshair':usable?'pointer':'default';
 
   const mark=$('#critical');
   const outline=s.stage==='forging'&&s.heat>0&&s.crit!==null?scene.weakOutline(game.stats().weakRange):'';
@@ -11032,8 +11112,24 @@ document.addEventListener('mousemove',e=>{
   else if(locked()||e.target===canvas)walk.turn(e.movementX,e.movementY);
 });
 canvas.oncontextmenu=e=>e.preventDefault();
+// Freeze the projected axis at pickup so camera easing never adds travel.
+// Measure from the press, not from each move, so wiggling cannot ratchet the grip.
+function slideGrip(e){
+  const {grip,x,y,start}=drag;
+  cursorX=e.clientX;cursorY=e.clientY;
+  const along=(cursorX-x)*grip.x+(cursorY-y)*grip.y;
+  if(!(along>0))return;
+  const t=start+along;
+  const result=field.fitHilt(t>=.98?1:t);
+  if(result.type==='finish'){
+    drag=null; // The release belongs to this drag. Pickup needs a new click.
+    scene.event(result);
+    sound.play('finish');
+    commit();
+  }
+}
 canvas.addEventListener('pointerdown',e=>{
-  if(!scene||modal.open)return;
+  if(!scene||modal.open||drag?.grip)return;
   if(e.button===2){
     e.preventDefault();
     advance();
@@ -11069,6 +11165,16 @@ canvas.addEventListener('pointerdown',e=>{
     return;
   }
   if(e.button!==0)return;
+  if(focus==='hilt'&&field.jobs.hilt?.stage==='fitting'){
+    if(drag)return;
+    const grip=scene.gripAt(e.clientX,e.clientY,e.pointerType==='touch'?24:13);
+    if(grip){
+      e.preventDefault?.();
+      canvas.setPointerCapture?.(e.pointerId);
+      drag={grip,id:e.pointerId,x:e.clientX,y:e.clientY,start:field.jobs.hilt.timer};
+    }
+    return;
+  }
   if(e.pointerType==='touch'){
     if(drag)return;
     canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
@@ -11078,7 +11184,9 @@ canvas.addEventListener('pointerdown',e=>{
   clickAt(free?e.clientX:innerWidth/2,free?e.clientY:innerHeight/2);
 });
 canvas.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId||focus)return;
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.grip){slideGrip(e);return;}
+  if(focus)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(!drag.moved&&Math.hypot(dx,dy)<4)return;
   drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;
@@ -11086,11 +11194,20 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
+  if(drag.grip){
+    slideGrip(e);
+    if(drag){drag=null;save();}
+    return;
+  }
   const tap=!drag.moved;
   drag=null;
   if(tap)clickAt(e.clientX,e.clientY);
 });
-canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.grip)save();
+  drag=null;
+};
 document.addEventListener('pointerlockchange',()=>{
   drag=null;
   if(!locked())freeCursor=!internalUnlock;
