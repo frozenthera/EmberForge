@@ -11015,6 +11015,8 @@ pad.addEventListener('pointerdown',e=>{
   moveStick(e);
 });
 pad.addEventListener('pointermove',moveStick);
+// Suppress the synthetic tap when a menu opens beneath a held thumb.
+pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 for(const type of ['pointerup','pointercancel','lostpointercapture']){
   pad.addEventListener(type,e=>{if(stick?.id===e.pointerId)resetStick();});
 }
