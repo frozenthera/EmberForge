@@ -1356,8 +1356,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   ].map(Object.freeze));
   const recordKeys=Object.freeze(['hallRecord','tankRecord','gnomeFirstRecord','gnomeSecondRecord','gnomeThirdRecord']);
   const gnomeOrders=Object.freeze([
-    ['load','pour','strike'],['load','strike','pour'],['pour','load','strike'],
-    ['pour','strike','load'],['strike','load','pour'],['strike','pour','load']
+    ['load','strike','sell'],['load','sell','strike'],['sell','load','strike'],
+    ['sell','strike','load'],['strike','load','sell'],['strike','sell','load']
   ].map(Object.freeze));
   const progressionRow=section('공간 해금','이전 대장장이 기록');
   const recordLabels=records.map(([name,price],i)=>(i+1)+'. '+name+' · '+price.toLocaleString('ko-KR')+' G');
@@ -1365,7 +1365,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   recordKeys.forEach((key,i)=>{
     progressionRow(key,doors[i]+' · 초과할 기록',i+1,'',1,records.length).options=recordLabels;
   });
-  const roleLabels={load:'원석 투입',pour:'주조',strike:'단조 보조'};
+  const roleLabels=Object.freeze({load:'제련·주조',strike:'단조 보조',sell:'조립·판매'});
   progressionRow('gnomeOrder','방별 노움 순서',1,'',1,gnomeOrders.length).options=
     gnomeOrders.map(order=>order.map(role=>roleLabels[role]).join(' → '));
 
@@ -1982,7 +1982,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const api = { schema, values, normalize, legacyRank, ores, defaultCatalog, schemaFor, newOre, validateCatalog,
     trial08D, migratePrerequisites, tiers, valueMax, equivalentRank, purchased, valueRank,
     alloyRatio, alloyKey, effectSchema, validateAlloyCatalog,
-    materialNodes, materialUnlocks, starterId, records, recordKeys, gnomeOrders, progression, migrateRoomRules };
+    materialNodes, materialUnlocks, starterId, records, recordKeys, gnomeOrders, roleLabels, progression, migrateRoomRules };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.ForgeBalance = api;
 })(typeof window === 'undefined' ? null : window);
@@ -3706,8 +3706,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const item = CATALOG.find(row => row.unlockId === id);
       return upgrade('materials', id, item.name + ' 해금', item.description, unlock);
     }),
-    upgrade('gnome', 'gnomeMove', '노움 이동 속도', '노움이 재료와 도가니를 옮길 때 더 빠르게 걷습니다.', efficiency(gnomeMove)),
-    upgrade('gnome', 'gnomeWork', '노움 작업 속도', '노움이 재료를 집고 넣거나 쇳물을 붓는 동작이 빨라집니다.', efficiency(gnomeWork)),
+    upgrade('gnome', 'gnomeMove', '노움 이동 속도', '노움이 작업대와 상인 사이를 더 빠르게 오갑니다.', efficiency(gnomeMove)),
+    upgrade('gnome', 'gnomeWork', '노움 작업 속도', '재료 투입, 풀무질, 주조, 손잡이 조립과 판매 동작이 빨라집니다.', efficiency(gnomeWork)),
     upgrade('gnome', 'gnomeFreq', '추가 망치질 빈도', '더 적은 타격으로 노움의 추가 망치질을 이끌어 냅니다.',
       r => Math.round(100 * gnomeFreq(0) / gnomeFreq(r)) + '%'),
     upgrade('gnome', 'gnomeForce', '추가 망치질당 단조량', '노움의 한 타로 오르는 단조량과 검의 가치가 커집니다.', efficiency(gnomeForce))
@@ -4199,7 +4199,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       s.tankTouched=true;
       return true;
     }
-    // A sword qualifies at the end of the hand-driven fitting, even if it
+    // A sword qualifies at the end of fitting, even if it
     // never leaves the bench. Money and the five record gates still use sales.
     function completedSword(price){
       const value=int(price);
@@ -4256,7 +4256,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return work;
     }
 
-    // Use the same vessel and casting rules without freeing the player's hands
+    // Use the same workshop rules without freeing the player's hands
     // or granting emergency stock while the temporary work slot is empty.
     function actAsHelper(work, station, args = {}) {
       const held = extractWork();
@@ -4378,7 +4378,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         if(group==='treatment')discovery('냉각조 첫 사용',s.tankOwned&&s.tankTouched);
         if(id==='gnomeMove'||id==='gnomeWork')
-          discovery('원석 투입 또는 주조 노움 구출',gnomeRoles.includes('load')||gnomeRoles.includes('pour'));
+          discovery('제련·주조 또는 조립·판매 노움 구출',gnomeRoles.includes('load')||gnomeRoles.includes('sell'));
         if(id==='gnomeForce'||id==='gnomeFreq')
           discovery('단조 보조 노움 구출',gnomeRoles.includes('strike'));
         const separator = any ? ' 또는 ' : ' · ';
@@ -4851,8 +4851,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return { ...event('strike', (critical ? '크리티컬! +' : '단조량 +') + gain), ...details };
     }
 
+    function canFitHilt(work = s) {
+      return ['forged','blade','treated'].includes(work.stage) && !!work.result && work.hits > 0;
+    }
+
     function hilt() {
-      if (!['forged','blade','treated'].includes(s.stage) || !s.result || !s.hits) return blocked('단조한 검날이 필요합니다.');
+      if (!canFitHilt()) return blocked('단조한 검날이 필요합니다.');
       s.stage = 'fitting';
       s.crit = null;
       s.heat = s.timer = 0;
@@ -4860,7 +4864,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return event('fit', '손잡이 조립 시작');
     }
 
-    // Keep the old saved fraction, but advance it only by a physical drag.
+    // The player drags the grip, or the assigned helper seats it at contact.
     // The blade's existing quote becomes final without a timing bonus.
     function fitHilt(progress, work = s) {
       if (work?.stage !== 'fitting' || !work.result || !Number.isFinite(progress))
@@ -4981,7 +4985,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return { state, save, stats, starter, oreFor, materialName, research, takeAlloyTip, setRawIds, canHoldMaterial, basketItem, tick, tickFever, act, strike, fitHilt, buy, upgrades, economy, recordSword, touchTank, purchase, items,
       get gnomeImpacts(){return gnomeImpacts;},
       upgradePrices, setUpgradePrices, resetUpgradePrices, upgradeRules, setUpgradeRules, upgradeRefund, resetUpgrades,
-      readWork, setWork, extractWork, actAsHelper, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply, completedSword };
+      readWork, setWork, extractWork, actAsHelper, canFitHilt, loadVessel, beginSmelt, tickWork, tickStation:(w,dt)=>tickWork(w,dt,frameFire), ensureSupply, completedSword };
   }
 
   const api = { create, upgradeDefs, heatLimit, heatRatio, hitsWeakSpot, oreFor, castingTime };
@@ -6202,16 +6206,16 @@ window.createForgeGnome=function(w,role='load'){
   root.userData.role=role;
   // Colour ties each freed worker to the sign on their door. Their trade
   // is also shown in relief so it stays legible from the back.
-  const pouring=role==='pour',hammering=role==='strike';
-  const cap=pouring?[0x166991,0x10446b,0x38b4c4]:
+  const selling=role==='sell',hammering=role==='strike';
+  const cap=selling?[0x166991,0x10446b,0x38b4c4]:
     hammering?[0xd58b20,0x94551e,0xf9be39]:[0xc23523,0xa8251e,0xdf4825];
   const joint=(parent,name,x=0,y=0,z=0)=>{
     const part=group(parent,x,y,z);part.name=name;return part;
   };
   const coal=0x281f28, leather=0x793a23, strap=0x9b4d2b, sole=0x45272a,
-    gold=0xffb336,bronze=0xb86723,cloth=pouring?0x403863:hammering?0x533639:0x21525a,glove=0xcf7425,iron=0x444153,
+    gold=0xffb336,bronze=0xb86723,cloth=selling?0x403863:hammering?0x533639:0x21525a,glove=0xcf7425,iron=0x444153,
     cream=0xffebc3,white=0xfff3d4,skin=0xec8750;
-  const brooch=pouring?0x61d7ec:hammering?0xf35c2d:0x23b9a4;
+  const brooch=selling?0x61d7ec:hammering?0xf35c2d:0x23b9a4;
   const finishes=new Map();
   for(const [kind,colors] of Object.entries({
     cloth:[...cap,cloth,coal,0x163944],
@@ -6352,7 +6356,15 @@ window.createForgeGnome=function(w,role='load'){
     }
   }
   box(body,0,.42,-.654,.112,.156,.04,bronze,.011);
-  if(pouring){
+  if(selling){
+    const badge=joint(body,'SwordBadge',0,.248,-.644);
+    badge.rotation.z=-.87;
+    prism(badge,[[-.034,-.078],[-.034,.125],[0,.194],[.034,.125],[.034,-.078]],
+      .032,0xb7b4c3,0,0,0,.004);
+    box(badge,0,-.079,0,.199,.036,.044,gold,.006);
+    box(badge,0,-.135,0,.034,.113,.032,gold,.005);
+    box(badge,0,-.193,0,.054,.054,.04,gold,.005).rotation.z=pi/4;
+  }else if(!hammering){
     prism(body,[[0,.16],[.091,.006],[.08,-.065],[.048,-.094],[-.048,-.094],[-.08,-.065],[-.091,.006]],
       .031,gold,0,.239,-.644,.008);
   }else if(hammering){
@@ -6459,6 +6471,9 @@ window.createForgeGnome=function(w,role='load'){
     box(hammer,0,s*.235,.653,.296,.093,.323,0xb7b4c3,.023);
   }
   batch(hammer);
+  // The scene attaches the actual forged workpiece here, preserving its
+  // shape, finish, current heat and grade through fitting and delivery.
+  const weapon=selling?joint(root,'CarriedSword'):null;
   // Only sustained hammering and pouring need a stationary, rigid support.
   const step=joint(root,'FoldingStep'),stepHeight=1.18;
   for(const s of [-1,1]){
@@ -6528,7 +6543,17 @@ window.createForgeGnome=function(w,role='load'){
   const on=(obj,shown)=>{obj.visible=!!shown;obj.scale.setScalar(shown?1:0);};
   const at=(node,x,y,z)=>V(x,y,z).applyQuaternion(node.quaternion).add(node.position);
   function animate(p,t){
-    const {action,progress:u=0,yaw=0,x=0,z=0,items=[],reactionProgress:r=0}=p;
+    const {action,progress:u=0,x=0,z=0,items=[],reactionProgress:r=0}=p;
+    const pump=action==='pump',fit=action==='fit',sale=action==='sell';
+    const present=fit?smooth(.02,.32,u)*(1-smooth(.79,1,u)):
+      sale?smooth(.14,.67,u)*(1-smooth(.79,1,u)):0;
+    const benchYaw=p.benchYaw??-pi/2;
+    let yaw=p.yaw??0;
+    if(fit&&p.target){
+      // Turn towards the guard, not the center of the entire blade.
+      const turn=Math.atan2(p.target.x-x+Math.cos(benchYaw),p.target.z-z-Math.sin(benchYaw))-yaw;
+      yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*present;
+    }
     root.position.set(x,0,z);root.rotation.y=yaw;
     const target=p.target?V(p.target.x-x,p.target.y,p.target.z-z).applyAxisAngle(up,-yaw):V(0,1.35,1.15);
     const gait=p.walkBlend??(action==='walk'?1:0);
@@ -6539,21 +6564,23 @@ window.createForgeGnome=function(w,role='load'){
     const windup=strike?Math.sin(pi*clamp(u/.26)):0;
     const effort=action==='pour'?smooth(.04,.41,u)*(1-smooth(.76,1,u)):0;
     const collecting=action==='pick'||action==='lift',leaving=action==='load'||action==='place';
-    const transitioning=collecting||leaving, vessel=action==='lift'||action==='place'||!!p.pot||action==='pour';
+    const transitioning=collecting||leaving||pump||sale, vessel=action==='lift'||action==='place'||!!p.pot||action==='pour';
     // The worker changes hands at .55 for pickups and .78 for deliveries.
     // Peak on the catch. On delivery, release the load as the descent begins.
     const high=transitioning?clamp(target.y-1.19,0,2.8)*smooth(1.19,1.45,target.y):0;
-    const peak=collecting?.55:.69,half=collecting?.33:.27;
+    const peak=pump?.5:collecting?.55:.69,half=pump?.39:collecting?.33:.27;
     const phaseY=(u-peak)/half;
     const arc=clamp(1-phaseY*phaseY),spring=clamp(high*2);
     const tuck=arc*spring;
     const gather=collecting?spring*smooth(.55,.75,u)*(1-smooth(.88,1,u)):0;
     const crouch=spring*(smooth(-1.52,-1.14,phaseY)*(1-smooth(-1.14,-.94,phaseY))+
       smooth(.89,1,phaseY)*(1-smooth(1,1.15,phaseY)));
-    const grasp=collecting?smooth(.2*spring,.52,u)*(1-smooth(.56,.97,u)):
+    const grasp=pump?smooth(.12,.44,u)*(1-smooth(.63,.91,u)):
+      collecting?smooth(.2*spring,.52,u)*(1-smooth(.56,.97,u)):
       leaving?smooth(.02+.34*spring,.67,u)*(1-smooth(.79,.99,u)):0;
-    const working=transitioning||vessel||items.length>0;
-    const hold=working?(collecting?smooth(0,.41,u):leaving?1-smooth(.8,1,u):1):0;
+    const working=collecting||leaving||vessel||items.length>0;
+    const hold=sale?1-smooth(.8,1,u):p.blade?1:pump?grasp:
+      working?(collecting?smooth(0,.41,u):leaving?1-smooth(.8,1,u):1):0;
     const lean=grasp*clamp(1.4-target.y,0,1);
     // Jump onto/off the fixed step for prolonged tasks. It only becomes
     // visible once both boots clear its top, and never follows a pickup.
@@ -6563,8 +6590,9 @@ window.createForgeGnome=function(w,role='load'){
     step.visible=mount>0&&rise>=stepHeight;
     const dip=.19*lean-.125*contact+.13*crouch;
     body.position.set(.041*sway,.57+rise+breath+.059*gait*Math.abs(Math.sin(phase))-dip,
-      .144*grasp+.19*contact-.19*gather);
+      (pump?.30:.144)*grasp+.19*contact-.19*gather+(fit?.42:.29)*present);
     body.rotation.set(.68*lean+.21*contact-.09*hold-.08*effort+.025*bob+.22*crouch,-.13*sway-.21*contact,-.069*sway);
+    body.rotation.x+=.21*present;
     const nod=p.reaction==='nod'?Math.sin(r*tau)*Math.sin(r*pi):0;
     const no=p.reaction==='shake'?Math.sin(r*tau*2)*Math.sin(pi*r):0;
     head.rotation.set(-.115-(p.lookUp||0)+.24*lean-.13*contact+.44*nod+.025*bob+.21*effort+(smith?.2:0)
@@ -6594,6 +6622,23 @@ window.createForgeGnome=function(w,role='load'){
     if(action==='lift'||action==='place')grip.y+=.22*Math.sin(pi*grasp)*Math.min(1,high*2);
     const pourPose=V(target.x,target.y+.716,Math.max(.91,target.z-.344));
     grip.lerp(pourPose,effort);
+    if(weapon){
+      weapon.visible=!!p.blade;
+      if(p.blade||sale){
+        // Rest the steel on the actual pad, even if the bench is rotated.
+        // Shift both grips toward the guard as the sword comes off the pad.
+        const angle=benchYaw-yaw-pi;
+        const twist=fit?Math.atan2(Math.sin(angle),Math.cos(angle))*present:0;
+        const finished=p.blade?.stage==='finished'||sale;
+        const length=p.bladeLength??4;
+        const carried=bring.clone();
+        if(finished)carried.x+=Math.max(0,length/2-.58)*.51;
+        carried.z+=.09;
+        weapon.position.copy(carried.lerp(target,present));
+        weapon.rotation.set(.35*(1-present),pi+twist,.09*(1-present),'YXZ');
+        weapon.scale.setScalar(mix(.51,.60,present));
+      }
+    }
     pot.position.copy(grip);
     pot.rotation.x=1.25*effort;
     on(pot,!!p.pot);
@@ -6648,6 +6693,22 @@ window.createForgeGnome=function(w,role='load'){
         else if(prior)hand.copy(bring).add(V(-.285,-.025,0)).lerp(dest,hold);
         else hand.lerp(dest,hold);
       }
+      if(pump){
+        // Follow the moving wooden handle rather than a fixed point above it.
+        const gripPoint=p.handles?.[s<0?0:1];
+        const handle=gripPoint?V(gripPoint.x-x,gripPoint.y,gripPoint.z-z).applyAxisAngle(up,-yaw):
+          target.clone().add(V(s*.19,0,0));
+        hand.lerp(handle,grasp);
+      }
+      if(weapon&&(p.blade||sale)){
+        const base=(p.bladeLength??4)/2;
+        const armed=p.blade?.stage==='finished'||sale;
+        const steady=armed?base-.58:0;
+        const support=steady*(1-(sale?present:0))-s*.71;
+        const seat=s<0?(p.handleX??base)+.32:Math.max(-.42,base-.98);
+        const along=mix(support,seat,fit?present:0);
+        hand.lerp(at(weapon,along*weapon.scale.x,0,0),hold);
+      }
       if(smith){
         if(s<0)hand.copy(hammer.position);
         else hand.add(V(.084,.17+.09*windup,-.19*contact));
@@ -6658,7 +6719,7 @@ window.createForgeGnome=function(w,role='load'){
     }
     return high*arc;
   }
-  return {root,animate};
+  return {root,animate,weapon};
 };
 })(THREE);
 
@@ -7193,8 +7254,25 @@ window.buildWorkshopBays=function(w,room,order){
   const batch=()=>[{p:[],c:[],kinds:[],seams:[]},{p:[],c:[]}];
   const permanent=batch(),vista=batch(),moving={lanterns:[]};
   const signs=Object.fromEntries(source.parts.filter(([k])=>k.startsWith('Seal_')).map(([k,pos])=>[k.slice(5),pos]));
-  const roles=['load','pour','strike'];
+  // The baked scene still names the sockets after their original occupants.
+  // Keep the red crucible and the hammer. The blue seal now bears a sword.
+  const sockets=[signs.load,signs.pour,signs.strike];
+  const sealRole={Seal_pour:'load',Seal_strike:'strike',Seal_load:'sell'};
+  const roles=['load','strike','sell'];
   const assigned=Array.isArray(order)&&order.length===3&&roles.every(key=>order.includes(key))?order:roles;
+  function swordSeal(x,y,z,angle){
+    const crest=w.group(room,x,y,z);
+    crest.name='SwordSeal';
+    crest.rotation.set(0,angle,-.68,'YXZ');
+    const gold=0xf5bc62;
+    w.prism(crest,[[-.115,-.26],[-.115,.476],[0,.722],[.115,.476],[.115,-.26]],
+      .072,gold,0,0,.321,.013);
+    w.prism(crest,[[-.033,-.192],[0,.508],[.033,-.192]],.012,0xbb773d,0,0,.365);
+    w.box(crest,0,-.282,.327,.71,.12,.112,gold,.021);
+    w.box(crest,0,-.47,.319,.124,.3,.088,gold,.015);
+    w.box(crest,0,-.61,.325,.169,.169,.10,gold,.019).rotation.z=Math.PI/4;
+    w.batch(crest);
+  }
   function finish(parent,bins,cast=false){
     for(const [index,{p,c,kinds,seams}] of bins.entries()){
       if(!p.length)continue;
@@ -7335,8 +7413,9 @@ window.buildWorkshopBays=function(w,room,order){
   const pivot=new T.Vector3();
   for(const [name,base,vertices,faces] of source.parts){
     const articulated=/^(Portcullis|Padlock|VaultDoor)/.test(name);
-    const role=name.startsWith('Seal_')?assigned.indexOf(name.slice(5)):-1;
-    const [px,py,pz,angle]=role<0?base:signs[roles[role]];
+    const role=sealRole[name];
+    const [px,py,pz,angle]=role?sockets[assigned.indexOf(role)]:base;
+    if(role==='sell')swordSeal(px,py,pz,angle);
     const xyz=new Int16Array(bytes(vertices).buffer),data=bytes(faces);
     const main=articulated?batch():name.startsWith('Vista')?vista:permanent;
     const rear=name==='Smithy rear'?[]:null;
@@ -7377,6 +7456,11 @@ window.buildWorkshopBays=function(w,room,order){
     const id=()=>{const i=data[offset]+data[offset+1]*256;offset+=2;return i*3;};
     while(offset<data.length){
       const count=data[offset++],{color,rgb,lit,kind}=palette[data[offset++]];
+      // The ore relief sits entirely in front of the plate and corner rivets.
+      if(role==='sell'&&xyz[3*(data[offset]+256*data[offset+1])+2]*.002>.28){
+        offset+=count*2;
+        continue;
+      }
       let bins=main;
       if(lamp){
         const i=3*(data[offset]+256*data[offset+1]);
@@ -10086,45 +10170,46 @@ if(root)root.ForgeWalk=api;
     return {valid,clear,safe,approach};
   }
 
-  function create(game,layout,jobs,drops,held,raw){
+  function create(game,layout,jobs,drops,held,raw,returnBlade){
     const nav=createNavigator(layout);
     const order=game.stats().gnomeOrder;
-    // One legacy apprentice could hold any command. Split by role, with
-    // the sole pot following the appropriate carrier exactly once.
+    const events=[];
+    // Older saves have either one apprentice or separate loaders and casters.
+    // Only the smelter can inherit their single shared crucible.
     function saved(role){
       if(!raw)return null;
-      if(Array.isArray(raw.workers))return raw.workers.find(w=>w?.role===role);
-      const casting=raw.pot?.stage==='carrying'||(raw.pot?.stage==='emptyPot'&&raw.enabled?.pour);
-      const potRole=casting?'pour':'load';
-      const activeRole=raw.pot?potRole:raw.cargo?.length?'load':null;
-      return {enabled:raw.enabled,pot:role===potRole?raw.pot:null,
-        ...(role==='load'?{recipe:raw.recipe,batch:raw.batch,cargo:raw.cargo,packed:raw.packed}:{}),
-        ...(role===activeRole?{x:raw.x,z:raw.z,yaw:raw.yaw}:{})};
+      if(!Array.isArray(raw.workers))return role==='load'?raw:{enabled:raw.enabled};
+      const current=raw.workers.find(w=>w?.role===role);
+      if(role!=='load'||current?.pot)return current;
+      const caster=raw.workers.find(w=>w?.role==='pour'&&w.pot);
+      return caster?{...current,pot:caster.pot}:current;
     }
-    const workers=order.map((role,index)=>createWorker(game,layout,jobs,drops,held,nav,role,index,saved(role)));
+    const workers=order.map((role,index)=>createWorker(game,layout,jobs,drops,held,nav,role,index,saved(role),events,returnBlade));
     const byRole=Object.fromEntries(workers.map(w=>[w.role,w]));
     function save(){
       const active=workers.filter(w=>w.unlocked);
       return active.length?{workers:active.map(w=>w.save())}:null;
     }
     function tick(dt,player){
+      events.length=0;
       let changed=false;
       // Never short-circuit. Another worker may reach a transfer or impact
       // in this very frame, even if the first one changed the field.
       for(const worker of workers)if(worker.tick(dt,player))changed=true;
       return changed;
     }
-    return {workers,save,tick,pose:byRole.strike.pose,
+    return {workers,save,tick,events,pose:byRole.strike.pose,
       get unlocked(){return workers.some(w=>w.unlocked);},
       get recipe(){return byRole.load.recipe;},
       get enabled(){return Object.fromEntries(workers.map(w=>[w.role,w.enabled[w.role]]));},
-      hasWork:()=>workers.some(w=>w.pose.items.length||w.pose.pot),
+      hasWork:()=>workers.some(w=>w.pose.items.length||w.pose.pot||w.pose.blade),
+      get fitting(){return byRole.sell.pose.action==='fit'&&byRole.sell.pose.blade?.stage!=='finished';},
       command:index=>Number.isInteger(index)&&workers[index]?workers[index].command():{ok:false},
       toggle:key=>Object.hasOwn(byRole,key)?byRole[key].toggle(key):{ok:false},
       reset:()=>workers.forEach(w=>w.reset())};
   }
 
-  function createWorker(game,layout,jobs,drops,held,nav,role,index,raw){
+  function createWorker(game,layout,jobs,drops,held,nav,role,index,raw,events,returnBlade){
     const s=game.state,home=cells[index];
     const unlocked=()=>layout.stage>=index+3;
     const enabled={[role]:false};
@@ -10136,8 +10221,10 @@ if(root)root.ForgeWalk=api;
     const castable=id=>layout.type(id)==='mold'&&layout.present(id)&&!jobs[id];
     const freeMold=()=>layout.ids.some(castable);
     const pourable=work=>work?.stage==='molten'&&!work.failed;
+    const needsAir=()=>enabled.load&&layout.present('furnace')&&jobs.furnace?.stage==='smelting'&&s.fire.remaining>0;
+    const canFit=()=>layout.present('hilt')&&!jobs.hilt;
     const pose={...home,walkDistance:0,action:'idle',progress:0,impacts:0,
-      target:null,items:[],pot:null,pickPot:null,pickItems:[],reaction:'',reactionProgress:0,ready:false};
+      target:null,items:[],pot:null,blade:null,pickPot:null,pickItems:[],reaction:'',reactionProgress:0,ready:false};
     const cargo=[];
     let recipe=[],batch=[],packed='',task=null,poll=0;
     // The current order survives a change of sample. An eight-ore recipe with
@@ -10197,11 +10284,16 @@ if(root)root.ForgeWalk=api;
       if(cargo.length&&!batch.length)returnCargo();
       // The player's hand and placed/dropped vessels take precedence over
       // stale helper data. Never restore a second crucible.
-      if(role!=='strike'&&!s.crucible.away&&['loaded','emptyPot','carrying'].includes(raw.pot?.stage)){
+      if(role==='load'&&!s.crucible.away&&['loaded','emptyPot','carrying'].includes(raw.pot?.stage)){
         const pot=game.readWork(raw.pot);
         if(['loaded','emptyPot','carrying'].includes(pot.stage)){
           pose.pot=pot;s.crucible.away=true;
         }
+      }
+      if(role==='sell'){
+        const blade=raw.blade&&game.readWork(raw.blade);
+        if(blade&&(game.canFitHilt(blade)||blade.stage==='finished'))pose.blade=blade;
+        enabled.sell=!!pose.blade;
       }
       if(!unlocked())reset();
       else if(!enabled.load&&cargo.length)returnCargo(true);
@@ -10211,7 +10303,8 @@ if(root)root.ForgeWalk=api;
     function save(){
       if(!unlocked())return null;
       return {index,role,x:pose.x,z:pose.z,yaw:pose.yaw,enabled:{...enabled},recipe:[...recipe],batch:[...batch],
-        packed,cargo:cargo.map(v=>({...v})),pot:pose.pot&&{...pose.pot,oreTypes:[...pose.pot.oreTypes]}};
+        packed,cargo:cargo.map(v=>({...v})),pot:pose.pot&&{...pose.pot,oreTypes:[...pose.pot.oreTypes]},
+        ...(pose.blade?{blade:{...pose.blade,oreTypes:[...pose.blade.oreTypes],result:{...pose.blade.result}}}:{})};
     }
     function react(ok){
       pose.reaction=ok?'nod':'shake';
@@ -10222,7 +10315,13 @@ if(root)root.ForgeWalk=api;
       return {ok};
     }
     function command(){
-      if(!unlocked())return {ok:false};
+      if(!unlocked()||layout.carrying)return {ok:false};
+      if(role==='sell'){
+        if(pose.blade||held()!=='work'||!game.canFitHilt()||!layout.present('hilt'))return react(false);
+        pose.blade=game.extractWork();
+        enabled.sell=true;
+        return react(true);
+      }
       const selected=role==='load'&&!held()&&!layout.carrying&&game.research?.selected();
       if(selected){
         if(!knownRecipe(selected))return {...react(false),journal:true};
@@ -10231,15 +10330,14 @@ if(root)root.ForgeWalk=api;
         game.research.clearSelection();
         return {...react(true),journal:true};
       }
-      const key=held()==='hammer'?'strike':['loaded','emptyPot','carrying'].includes(s.stage)?'pour':
-        s.stage==='ore'?'load':'';
+      const key=held()==='hammer'?'strike':s.stage==='ore'?'load':'';
       if(key!==role||key==='load'&&(s.rawTypes.length>8||!knownRecipe(s.rawTypes)))return react(false);
       if(key==='load')recipe=[...s.rawTypes];
       enabled[key]=true;
       return react(true);
     }
     function toggle(key=role){
-      if(!unlocked())return {ok:false};
+      if(!unlocked()||role==='sell')return {ok:false};
       if(key!==role||key==='load'&&!recipe.length)return react(false);
       enabled[key]=!enabled[key];
       // The menu saves immediately while simulation is paused. Cancel only
@@ -10258,6 +10356,7 @@ if(root)root.ForgeWalk=api;
         case 'anvil':return at(-.3,2.936,2.623);
         case 'furnace':return at(-2.81,2.08,-.96);
         case 'crucible':return at(-4.45,2.02,-.61);
+        case 'hilt':return at(6.35,1.68,5.96);
         default:return at(1.1,1.92,-2.25+.14*Layout.moldScale);
       }
     }
@@ -10330,6 +10429,29 @@ if(root)root.ForgeWalk=api;
       jobs[id].gnomePour=true;
       pose.pot=event.cast?work:game.readWork({stage:'emptyPot'});
       s.crucible.away=true;
+      events.push(event);
+    }
+    function pump(){
+      // The player and helper press the same handle, with one shared cooldown.
+      if(s.fire.cooldown||!needsAir())return;
+      const {event}=game.actAsHelper(game.readWork({}),'bellows');
+      if(event.type==='pump')events.push(event);
+    }
+    function fit(){
+      const {event,work}=game.actAsHelper(pose.blade,'hilt');
+      if(!event.ok)return;
+      const finished=game.fitHilt(1,work);
+      if(finished.ok){
+        pose.blade=work;
+        events.push(finished);
+      }
+    }
+    function sell(){
+      const {event}=game.actAsHelper(pose.blade,'shop');
+      if(!event.ok)return;
+      pose.blade=null;
+      enabled.sell=false;
+      events.push(event);
     }
 
     function finish(){
@@ -10342,6 +10464,10 @@ if(root)root.ForgeWalk=api;
       finish();
       returnCargo();
       if(pose.pot)place('crucible');
+      if(pose.blade){
+        returnBlade(pose.blade);
+        pose.blade=null;
+      }
       for(const key of Object.keys(enabled))enabled[key]=false;
       recipe=[];batch=[];packed='';poll=0;
       pose.reaction='';pose.reactionProgress=0;
@@ -10387,16 +10513,26 @@ if(root)root.ForgeWalk=api;
         return true;
       },()=>takeMaterial(piece),{items:[piece.id],fallback:piece.zone==='delivery'?Layout.stall.delivery:null});
     }
-    // The stand is the handover point. Only a loader takes a new batch,
-    // only a caster takes molten metal. Recheck the source on contact:
-    // the player can intervene while either helper is walking.
+    // Work is transferred at contact. A player can still take an object or
+    // occupy a workstation while the helper is on the way there.
     function plan(){
+      if(role==='sell'){
+        if(!pose.blade)return;
+        if(pose.blade.stage==='finished'){
+          const {x,z}=Layout.stall;
+          start('sell',{x,z:z+.6,y:1.91},()=>pose.blade?.stage==='finished',sell,
+            {radius:1.25,preferred:{x,z:z+1.85}});
+        }else if(canFit()){
+          stationTask('fit','hilt',canFit,fit,{preferred:layout.world('hilt',5.19,6.79)});
+        }
+        return;
+      }
       if(pose.pot){
-        if(pose.pot.stage==='carrying'&&!pose.pot.failed&&enabled.pour){
+        if(pose.pot.stage==='carrying'&&!pose.pot.failed&&enabled.load){
           const molds=layout.ids.filter(castable)
             .sort((a,b)=>distance(pose,station(a))-distance(pose,station(b)));
           for(const mold of molds){
-            if(stationTask('pour',mold,()=>castable(mold)&&enabled.pour,()=>pour(mold)))return;
+            if(stationTask('pour',mold,()=>castable(mold)&&enabled.load,()=>pour(mold)))return;
           }
         }
         if(pose.pot.stage==='loaded'&&enabled.load&&canPlace()&&
@@ -10412,17 +10548,23 @@ if(root)root.ForgeWalk=api;
         stationTask('ready','anvil',smithing,null,{radius:1.34,preferred:layout.world('anvil',-1.07,1.44)});
         return;
       }
-      if(enabled.pour&&hasStand()){
-        if(pourable(jobs.furnace)&&layout.present('furnace')){
-          fetchPot('furnace',()=>enabled.pour&&pourable(jobs.furnace));
-          return;
-        }
-        if(onStand()&&pourable(s.crucible)&&freeMold()){
-          fetchPot('crucible',()=>enabled.pour&&onStand()&&pourable(s.crucible)&&freeMold());
-          return;
-        }
+      if(!enabled.load)return;
+      if(needsAir()){
+        const original=layout.pose('furnace'),vessel=jobs.furnace;
+        const valid=()=>layout.pose('furnace')===original&&jobs.furnace===vessel&&needsAir();
+        start('pump',{...layout.world('furnace',-1.27,-.96),y:2.18},valid,pump,
+          {preferred:layout.world('furnace',-1.27,.67)});
+        return;
       }
-      if(!enabled.load||!hasStand())return;
+      if(!hasStand())return;
+      if(pourable(jobs.furnace)&&layout.present('furnace')){
+        fetchPot('furnace',()=>enabled.load&&pourable(jobs.furnace));
+        return;
+      }
+      if(onStand()&&pourable(s.crucible)&&freeMold()){
+        fetchPot('crucible',()=>enabled.load&&onStand()&&pourable(s.crucible)&&freeMold());
+        return;
+      }
       if(!onStand()){
         const empty=Object.keys(jobs).find(id=>jobs[id].stage==='emptyPot'&&
           (id==='furnace'?layout.present(id):drops[id]?.rest));
@@ -10450,19 +10592,28 @@ if(root)root.ForgeWalk=api;
     // smith can then be in position before the player heats the next bar.
     // Pausing returns a worker to the original cell, never to another's.
     function standby(){
-      if(pose.pot||cargo.length)return;
-      const id=role==='strike'?'anvil':role==='pour'?'mold':'crucible';
+      if(pose.pot||cargo.length||pose.blade)return;
+      if(role==='sell'){
+        // Wait by the bench for another handoff after the first delivery.
+        if(distance(pose,home)<.65||!layout.present('hilt'))return;
+        const bench=layout.pose('hilt'),target=layout.world('hilt',3.95,6.45);
+        if(distance(pose,target)>1.2)
+          start('standby',target,()=>!pose.blade&&layout.present('hilt')&&layout.pose('hilt')===bench,
+            null,{radius:0,preferred:target});
+        return;
+      }
+      const id=role==='strike'?'anvil':'crucible';
       const working=enabled[role]&&layout.present(id);
       const bench=layout.pose(id);
       const target=!working?home:role==='strike'?layout.world(id,-1.07,1.44):
-        role==='load'?layout.world(id,-4.8,1.5):layout.world(id,2.8,-1.45);
+        layout.world(id,-4.8,1.5);
       if(distance(pose,target)<(working?1.2:.65))return;
       function waiting(){
+        if(needsAir())return false;
         if(!working)return !enabled[role]||!layout.present(id);
         if(!enabled[role]||layout.pose(id)!==bench)return false;
         if(role==='strike')return !smithing();
-        if(role==='pour')return !hasStand()||!pourable(jobs.furnace)&&
-          !(onStand()&&pourable(s.crucible)&&freeMold());
+        if(pourable(jobs.furnace)||onStand()&&pourable(s.crucible)&&freeMold())return false;
         if(!onStand())return !Object.values(jobs).some(j=>j.stage==='emptyPot')||!sources(recipe);
         if(!canLoad())return true;
         return packed?(batch.length?!sources(needed()):!canPlace()):!sources(recipe);
@@ -10503,6 +10654,7 @@ if(root)root.ForgeWalk=api;
     }
     function tick(dt,player){
       if(!unlocked()||dt<=0)return false;
+      if(pose.blade&&pose.blade.stage!=='finished')game.tickWork(pose.blade,dt);
       if(pose.reaction){
         pose.reactionProgress=Math.min(1,pose.reactionProgress+dt/.65);
         if(pose.reactionProgress>=1)pose.reaction='';
@@ -10543,7 +10695,8 @@ if(root)root.ForgeWalk=api;
       if(task.action==='ready'){pose.ready=true;return previous!==cargo.length;}
       pose.progress=Math.min(1,pose.progress+dt*game.stats().gnomeWork/Balance.values.gnomeWorkTime);
       const collecting=task.action==='pick'||task.action==='lift';
-      const transfer=!task.done&&pose.progress>=(collecting ? .55 : .78);
+      const contactAt=task.action==='pump' ? .5 : collecting ? .55 : .78;
+      const transfer=!task.done&&pose.progress>=contactAt;
       if(transfer){
         task.done=true;task.commit();
         pose.pickItems=[];pose.pickPot=null;
@@ -10706,7 +10859,14 @@ if(root)root.ForgeWalk=api;
     }
     const {update,objective}=(root?root.ForgeGuide:require('./guide.js')).create(game,layout,jobs,drops,held);
     const equipment=(root?root.ForgeEquipment:require('./equipment.js')).create(game,layout,drops,held,update);
-    const gnome=(root?root.ForgeGnomeWorker:require('./gnome-worker.js')).create(game,layout,jobs,drops,held,raw?.gnome);
+    // Reassigning locked rooms in the editor, or resetting orders, must
+    // leave the entrusted piece reachable even if the bench is occupied.
+    function returnBlade(work){
+      const id=nextId();
+      jobs[id]=work;
+      drops[id]=physics.launch({x:-1,z:5.1,yaw:0},'work',false,false,layout);
+    }
+    const gnome=(root?root.ForgeGnomeWorker:require('./gnome-worker.js')).create(game,layout,jobs,drops,held,raw?.gnome,returnBlade);
     function resetUpgrades(){
       const result=game.resetUpgrades();
       if(!result.ok)return result;
@@ -10840,7 +11000,7 @@ if(root)root.ForgeWalk=api;
          ['emptyPot','loaded','smelting'].includes(jobs[id]?.stage))return game.loadVessel(jobs[id],id==='furnace');
       if(['stock','shop','delivery','wood','crucible','fuel','bellows'].includes(id))return game.act(id,args);
       if(!Object.hasOwn(stations,type(id)))return blocked('작업대가 없습니다.');
-      if(jobs[id])return blocked('이미 사용 중입니다.');
+      if(jobs[id]||id==='hilt'&&gnome.fitting)return blocked('이미 사용 중입니다.');
       if(id==='furnace'&&s.stage==='carrying'){
         s.stage='molten';
         store(id);
@@ -10876,6 +11036,10 @@ if(root)root.ForgeWalk=api;
       if(physics.tickAll(drops,jobs,s,dt,layout))changed=true;
       for(const [id,body] of Object.entries(drops))if(settleInBasket(id,body))changed=true;
       if(gnome.tick(dt,player))changed=true;
+      for(const action of gnome.events){
+        if(action.type==='finish'||action.type==='sell')syncRooms();
+        update(action.type);
+      }
       return update('',dt,player)||changed;
     }
     function save(){
@@ -11570,7 +11734,7 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
   // There is only one crucible, even if all three workers are active.
   const reflected=new T.PointLight(0xff9239,0,3,1.7);
   scene.add(reflected);
-  function updateHelper(h,p,dt,s){
+  function updateHelper(h,p,dt,s,colors){
     const a=h.worker.pose;
     const follow=1-Math.exp(-dt*18);
     h.stride=mix(h.stride,a.action==='walk'?1:0,follow);
@@ -11579,8 +11743,28 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     const dist=Math.hypot(p.x-a.x,p.z-a.z);
     const facing=a.action==='idle'||a.reaction;
     h.look=mix(h.look,facing?Math.min(.58,Math.atan2(2.62+(p.y||0),dist)*.74):0,follow);
-    const target=ready&&a.target?{...a.target,y:2.936-.195*s.progress}:a.target;
-    const jump=h.animate({...a,target,lookUp:h.look,platform:h.platform,walkBlend:h.stride},time+h.index*.67);
+    let target=ready&&a.target?{...a.target,y:2.936-.195*s.progress}:a.target;
+    let handles;
+    if(a.action==='pump'){
+      handles=[.19,-.19].map(x=>hearth.lever.localToWorld(V(x,.06,1.315)));
+      target=handles[0].clone().lerp(handles[1],.5);
+    }
+    if(a.blade&&h.weapon){
+      if(!h.sword){
+        h.sword=forgeBlade(w);
+        h.weapon.add(h.sword.blade);
+      }
+      // The worker retains ownership during assembly. Only render the
+      // loose grip on the tang, without inventing a second bench job.
+      let work=a.blade;
+      if(a.action==='fit'&&a.progress>=.32&&work.stage!=='finished'){
+        const t=clamp((a.progress-.34)/.44);
+        work={...work,stage:'fitting',progress:1,heat:0,timer:t*t*(3-2*t)};
+      }
+      h.sword.update(work,colors(work.ore,work),false,reduced?0:time);
+    }
+    const jump=h.animate({...a,target,handles,lookUp:h.look,platform:h.platform,walkBlend:h.stride,
+      benchYaw:layout.angle('hilt')-Math.PI/2,bladeLength:h.sword?.length,handleX:h.sword?.handle.position.x},time+h.index*.67);
     if(a.impacts>h.impacts){
       h.impacts=a.impacts;
       onHelperHit?.();
@@ -11887,13 +12071,13 @@ window.createForgeScene = function(canvas,field,onHelperHit) {
     shop.puff(scrapAge);
     scrapAge+=dt;
     reflected.intensity=0;
-    for(const helper of helpers)updateHelper(helper,p,dt,s);
     if(s.stage!==lastStage) {stageAge=lastStage?0:4;lastStage=s.stage;}
     stageAge+=dt;strikeAge+=dt;time+=dt;
     const {jobs}=field;
     decorate(s.ranks);
     hearth.animate(time,s.fire.power,s.fire.remaining/B[s.fire.fuel+'Duration'],
       s.fire.cooldown>0?B.pumpInterval-s.fire.cooldown:100,B.pumpInterval,s.fire.fuel);
+    for(const helper of helpers)updateHelper(helper,p,dt,s,colors);
     holdingIngredient=s.stage==='ore'||s.stage==='additive';
     materials.update(s);
     stations(time,s,stageAge,colors(jobs.mold?.ore||s.ore,jobs.mold||s),p,jobs,colors);
@@ -12868,7 +13052,7 @@ window.forgeSkillMap=function(options){
         '>원석 '+n+'개'+(p.additive?' + '+name(p.additive)+' 1개':'')+'</option>').join('');
       return '<div class="jr-order"><select aria-label="노움에게 보여 줄 투입량" data-j-size>'+select+'</select>'+
         '<button type="button" data-j-select>배합 선택</button>'+
-        '<p role="status">선택한 뒤 빈손으로 원석 투입 노움을 누르세요.</p></div>';
+        '<p role="status">선택한 뒤 빈손으로 '+root.ForgeBalance.roleLabels.load+' 노움을 좌클릭하세요.</p></div>';
     }
     function displayPage(panel,p){
       const options=choices(p);
@@ -13131,7 +13315,7 @@ window.forgeSpeech = function forgeSpeech() {
   'use strict';
   const bubble = document.getElementById('merchantSpeech');
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-  const roles = {load:'원석 투입',pour:'주조',strike:'단조 보조'};
+  const roles = window.ForgeBalance.roleLabels;
   let timer = null, below = false, onRight = false, position = '', workerIndex = null;
 
   function hide() {
@@ -13374,7 +13558,7 @@ try{ data=JSON.parse(localStorage.getItem(saveKey))||{}; }catch{}
 let field;
 const game=ForgeCore.create(data.game,Math.random,()=>field?field.hasWork():
   !!(Object.keys(data.field?.jobs||{}).length||data.field?.gnome?.cargo?.length||data.field?.gnome?.pot||
-    data.field?.gnome?.workers?.some(w=>w?.pot||w?.cargo?.length)));
+    data.field?.gnome?.workers?.some(w=>w?.pot||w?.blade||w?.cargo?.length)));
 const s=game.state;
 field=ForgeField.create(game,data.field);
 const touch=matchMedia('(pointer:coarse)').matches;
@@ -13601,7 +13785,7 @@ function target(x,y){
   if(journal&&s.research.offered&&!s.research.owned)return {action:'journal',name:'합금 연구일지'};
   if(scrap&&s.stage==='carrying'&&s.failed)return {action:'scrap',name:'폐철 수거함'};
   if(scrap&&hand)return {};
-  // Commands always consume the click, including refused samples. Keep the item in hand.
+  // A refused order consumes the click without throwing the held item.
   if(gnome!==false&&field.gnome.workers[gnome]?.unlocked)return {action:'gnome',id:gnome};
   if(!hand&&bellows)return {action:'pump'};
   if(fillPot)return {action:'use',id:object};
@@ -13712,12 +13896,19 @@ function talkToGnome(index){
     const counts=new Map();
     for(const id of worker.recipe)counts.set(id,(counts.get(id)||0)+1);
     const sample=Array.from(counts,([id,count])=>materialName(id)+' ×'+count).join(' · ');
-    line=(enabled.load?sample+'\n이 배합으로 ':'원석을 보여 주세요. 같은 배합으로 ')+
-      '도가니를 채워 용광로에 올릴게요.';
-    if(order?.journal)line=order.ok?sample+'\n일지에 적힌 대로 나눠서 옮길게요.':'이 배합을 담을 수 있도록 도가니 용량을 늘려 주세요.';
+    line=(enabled.load?sample+'\n':'원석이나 일지의 배합을 보여 주세요. ')+
+      '도가니를 채워 용광로에 올릴게요. 연료를 넣어 주시면 풀무질해서 쇳물을 주물틀에 부을게요.';
+    if(order?.journal&&!order.ok)line='이 배합을 담을 수 있도록 도가니 용량을 늘려 주세요.';
     else if(order&&!order.ok&&s.stage==='ore')line='먼저 배합을 발견하고, 도가니에 들어갈 양만 보여 주세요.';
-  }else if(role==='pour'){
-    line=(enabled.pour?'':'도가니를 보여 주세요. ')+'쇳물을 빈 주물틀에 나눠 부을게요.';
+    else if(enabled.load&&!order&&field.jobs.furnace?.stage==='smelting'&&!s.fire.remaining)
+      line=sample+'\n연료를 넣어 주시면 다시 풀무질해서 주물틀에 부을게요.';
+  }else if(role==='sell'){
+    if(worker.pose.blade?.stage==='finished')line='손잡이를 끼웠어요. 이 검을 상인에게 팔고 올게요.';
+    else if(!layout.present('hilt'))line='손잡이 작업대를 꺼내 놓아 주세요.';
+    else if(worker.pose.blade&&field.jobs.hilt)line='작업대가 비면 맡겨 주신 검날에 손잡이를 끼워 팔게요.';
+    else if(order?.ok)line='이 검날에 손잡이를 끼워 상인에게 팔고 올게요.';
+    else if(worker.pose.blade)line='지금 맡은 검을 팔고 나서 다음 검날을 받을게요.';
+    else line='검날을 제게 건네주세요. 손잡이를 끼워 상인에게 팔고 올게요.';
   }else{
     line=(enabled.strike?'':'망치를 보여 주세요. ')+
       '대장님이 '+game.stats().gnomeFreq+'번 두드릴 때마다 다음 타격 전에 제가 한 번 더 칠게요.';
@@ -13897,6 +14088,10 @@ function advance(){
     walk.p.x=ForgeRooms.exit.x-.5;
   game.tick(dt);
   const changed=field.tick(dt,walk.p);
+  for(const e of field.gnome.events){
+    sound.play(e.type);
+    if(e.type==='sell')notice('+'+n(e.price)+' G');
+  }
   const ambient=sound.ambient(dt);
   if(ambient==='wind')scene.gust?.();
   if(ambient==='coin')scene.coin?.();
