@@ -295,8 +295,10 @@ header,#menu {z-index:3}
 @keyframes seatGrip {0%,82%,100%{transform:translateX(0)}42%{transform:translateX(-3px)}}
 #critical {position:absolute;inset:0;z-index:2;pointer-events:none}
 #critical svg {display:block}
-#weakOutline {stroke:rgb(255 240 158 / 82%);stroke-width:2.25px;stroke-linejoin:round;
-  filter:drop-shadow(0 0 1.5px rgb(99 49 5 / 80%))}
+#weakOutline {
+  stroke:rgb(255 230 120 / 96%);stroke-width:clamp(4px,.6vmin,6px);stroke-linejoin:round;
+  filter:drop-shadow(0 0 1px rgb(68 29 4 / 98%)) drop-shadow(0 0 2px rgb(98 45 4 / 80%));
+}
 /* The heat sits between the scene and the controls. Only the rim lights up. */
 .feverRim {
   display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden;
@@ -532,18 +534,28 @@ header,#menu {z-index:3}
   .skill-lines .skill-seal {fill:#f6bb50;stroke:#ca8730;stroke-width:2}
   .skill-lines .gate {fill:none;stroke:var(--leaf);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
   .skill-lines .gate.locked {stroke:#af9161;stroke-width:2.75}
+  /* Spending gold never changes a node's rim or the ranks already earned. */
+  [data-state] {
+    --track:#fff0bb;--face:#ffda80;--rim:#cd8728;
+    --signal:#874506;--mark:#fff7c3;
+  }
+  [data-state="locked"] {
+    --face:#e0dcd2;--rim:#999591;--track:#bcb8b0;--signal:#38404c;--mark:#fffaf0;
+  }
+  [data-state="insufficient"] {--signal:#ab402a;--mark:#fff6ec}
+  [data-state="complete"] {
+    --face:#c5f1ba;--rim:#29775a;--track:#1c8963;--signal:#006449;--mark:#efffde;
+  }
   .skill-node {
-    --track:#e1ad53;--face:#fff2ce;--rim:#d7a251;
     position:absolute;transform:translate(-50%,-50%);width:84px;height:84px;display:grid;place-items:center;
     background:var(--face);border:1.5px solid var(--rim);border-radius:50%;color:var(--ink);
     box-shadow:0 3px 0 #9f6e2738;touch-action:none;translate:none;filter:none;
   }
-  .skill-node[data-state="available"] {--face:#ffdc8d;--track:#ffefbf;--rim:#d79836}
-  .skill-node.locked {--face:#f1e4c7;--rim:#c7af83;--track:#dbcaab;color:#736247}
-  .skill-node[data-state="complete"] {--face:#d9e8aa;--rim:#87a358;color:var(--pine)}
+  .skill-node.locked {color:#675f55}
+  .skill-node[data-state="complete"] {color:var(--pine)}
   .skill-node[aria-pressed="true"] {
-    outline:5px solid var(--ember);outline-offset:-3px;
-    box-shadow:0 0 0 5px #fff7e2;z-index:1;
+    outline:4px solid var(--ember);outline-offset:2px;
+    box-shadow:0 0 0 3px #fff7e2;z-index:1;
   }
   .skill-node:focus-visible {outline:5px solid var(--pine);outline-offset:2px}
   .skill-node[aria-disabled="true"] {cursor:help}
@@ -551,14 +563,16 @@ header,#menu {z-index:3}
   .skill-node span {top:87px;font:400 var(--skill-font)/1 var(--display);white-space:nowrap}
   .skill-node span.above {top:auto;bottom:87px}
   .skill-ring {width:84px;height:84px;fill:none;stroke-width:5.6;stroke:var(--track)}
-  .skill-ring .earned {stroke:#729046}
+  .skill-ring .earned {stroke:#25815b}
   .skill-ring .gained {stroke-dasharray:1 1;animation:skillFill var(--fill) ease-out both}
   .skill-glyph {width:50px;height:50px;stroke-linecap:round;stroke-linejoin:round}
-  .skill-node.locked .skill-glyph {filter:saturate(.46);opacity:.78}
+  [data-state="locked"] .skill-glyph {filter:grayscale(1);opacity:.55}
+  [data-state="insufficient"] .skill-glyph {filter:grayscale(1)}
   .skill-node.charging .skill-glyph {animation:skillShake var(--shake) linear both}
-  .skill-lock {
-    right:-2px;top:-2px;width:26px;height:26px;fill:none;
-    background:#514239;border:1px solid #fff0c9;border-radius:50%;
+  .skill-signal {
+    position:absolute;right:-7%;top:-7%;width:38%;height:38%;padding:2%;
+    background:var(--signal);color:var(--mark);fill:currentColor;
+    border:2px solid #fff9df;border-radius:50%;stroke-linecap:round;stroke-linejoin:round;
   }
 
   .skill-detail {
@@ -568,8 +582,8 @@ header,#menu {z-index:3}
     color:var(--ink);font-size:.96rem;word-break:keep-all;overflow-wrap:anywhere;
   }
   .skill-badge {
-    --track:#dcc18b;position:relative;width:6.3rem;aspect-ratio:1;color:var(--ink);
-    display:grid;place-items:center;background:var(--paper);border-radius:50%;box-shadow:0 .15rem 0 #be904c4f;
+    position:relative;width:6.3rem;aspect-ratio:1;color:var(--ink);
+    display:grid;place-items:center;background:var(--face);border:2px solid var(--rim);border-radius:50%;box-shadow:0 .15rem 0 #be904c4f;
   }
   .skill-badge .skill-ring {position:absolute;width:100%;height:100%;stroke-width:7}
   .skill-badge .skill-glyph {width:59%;height:59%}
@@ -579,6 +593,10 @@ header,#menu {z-index:3}
     padding:.28rem .57rem .18rem;border-radius:1rem;background:var(--paper);font:400 1.04rem/1 var(--display);
   }
   .skill-info p {font-weight:600;line-height:1.6}
+  .skill-state {
+    display:inline-block;background:var(--signal);color:var(--mark);padding:.23em .8em .17em;
+    margin-bottom:.4em;border-radius:2em;font:400 1.05em/1.15 var(--display);white-space:nowrap;
+  }
   .skill-fee {display:block;color:var(--quiet)}
   .skill-status {display:block;margin-top:.62rem;color:var(--pine)}
   .skill-status.missing {color:#974226}
@@ -1541,6 +1559,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const ore = section('원석',name,rows,id);
       ore(id + 'Cost', '개당 구매가', cost, 'G', 0, 100000000);
       ore(id + 'MinPower', '제련 권장 화력', power, '점', 0, 100);
+      ore(id + 'ForgePower', '주괴·검날 기준 가열 화력', Math.max(30,power), '점', 1, 200);
       ore(id + 'IdealMin', '단조 적정 온도 하한', low, '%', 1, 99);
       ore(id + 'IdealMax', '단조 적정 온도 상한', high, '%', 1, 99);
       ore(id + 'BestHits', '가치가 오르는 타격 수', hits, '회', 1, 10000);
@@ -1635,17 +1654,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   fire('startPower','시작 화력',0,'점',0,100);
   fire('startFuel','시작 장작 잔여 시간',0,'초',0,3600,.1);
   fire('fireDecay','초당 화력 감소',1,'점',0,100,.01);
+  fire('excessDecay','기준 초과 화력 1점당 초당 추가 감소',2.5,'점',.01,100,.01);
   fire('refillCap','연료 보충·교체 시 기존 화력 유지율',100,'%',0,100);
-  fire('referencePower','가열·제련 속도의 기준 화력',50,'점',1,100);
+  fire('referencePower','제련 속도의 기준 화력',50,'점',1,100);
   fire('smeltDelay','권장 화력 부족 1점당 제련 지연 계수',1,'',0,100,.01);
-  for (const [id,label,peak,duration] of [['wood','장작',50,55],['charcoal','목탄',78,75],['coke','코크스',100,100]]) {
+  for (const [id,label,peak,duration] of [['wood','장작',30,55],['charcoal','목탄',78,75],['coke','코크스',100,100]]) {
     const fuel = section('화력과 연료',label);
-    fuel(id+'Peak','최대 화력',peak,'점',1,100);
+    fuel(id+'Peak','급속 냉각 시작 화력',peak,'점',1,100);
     fuel(id+'Duration','한 개당 연소 시간',duration,'초',1,3600,.1);
     if(id==='coke')fuel('cokeCost','개당 구매가',48,'G',0,100000000);
     if(id!=='charcoal')fuel(id==='wood'?'startWood':'startCoke','초기 보유량',0,'개',0,1000000);
   }
-  furnace('heatingRate', '기본 가열 속도', 17, '%/초', 0.01, 500, 0.01);
+  furnace('heatingRate', '재료별 기준 화력에서의 가열 속도', 17, '%/초', 0.01, 500, 0.01);
   furnace('heatingStep', '단계당 가열 속도 증가량', 1.5, '%/초', 0, 500, 0.01);
   furnace('smeltingStep', '단계당 제련 속도 증가율', 22, '%', 0, 1000);
   furnace('minHeat', '주괴 가열 점수 하한 온도', 30, '%', 1, 98);
@@ -1772,6 +1792,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return {...out};
   }
   function normalize(raw,{strict=false}={}) {
+    // Older complete editor snapshots contained the former wood default.
+    if(raw?.woodPeak===50 && Object.hasOwn(raw,'woodDuration') &&
+        !Object.keys(raw).some(key=>key.endsWith('ForgePower')))raw={...raw,woodPeak:30};
     const priorSettings=raw;
     const oldTree=raw && !Object.hasOwn(raw,'power2Max') && (raw.powerMax===36 || raw.tempoMax===8);
     if(oldTree){
@@ -2868,7 +2891,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 </script>
 <script>
-// Fuel sets the ceiling. The bellows control how much each stroke adds.
+// Fuel sets the onset of rapid heat loss. The bellows control how much each stroke adds.
 (function(root){
   'use strict';
   const B=(root?root.ForgeBalance:require('./balance.js')).values;
@@ -2884,7 +2907,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if(!raw)raw={fuel:'wood',remaining:B.startFuel,power:B.startPower};
     const fuel=fuels.includes(raw.fuel)?raw.fuel:'wood';
     const remaining=clamp(raw.remaining,B[fuel+'Duration']);
-    return {fuel,remaining,power:remaining?clamp(raw.power,maxPower(fuel)):0,
+    return {fuel,remaining,power:remaining?clamp(raw.power,Number.MAX_SAFE_INTEGER):0,
       cooldown:clamp(raw.cooldown,B.pumpInterval)};
   }
   // Remaining fuel keeps its grade even after the fire goes out.
@@ -2898,13 +2921,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const embers=f.remaining>0?f.power*(B.refillCap/100):0;
     f.fuel=id;
     f.remaining=B[id+'Duration'];
-    f.power=Math.min(embers,maxPower(id));
+    f.power=embers;
     return true;
   }
   function pump(s){
     const f=s.fire;
     if(f.cooldown>0)return false;
-    f.power=f.remaining?Math.min(maxPower(f.fuel),f.power+gain(s.ranks)):0;
+    f.power=f.remaining?f.power+gain(s.ranks):0;
     f.cooldown=B.pumpInterval;
     return true;
   }
@@ -2912,15 +2935,59 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return f.remaining>0 && f.power>0;
   }
   // The same burn interval drives fuel use, heating and smelting.
+  // Below the fuel threshold P falls linearly. Above it, each excess
+  // point adds k to the loss per second. Split exactly at the crossing.
   function curve(f,dt,ranks){
     const loss=decay(ranks.insulation), rate=fuelRate(ranks.fuelSaving);
-    const span=Math.min(dt,f.remaining/rate,loss?f.power/loss:Infinity);
-    return {loss,rate,span};
+    const limit=maxPower(f.fuel), k=loss?B.excessDecay:0;
+    const duration=Math.min(dt,f.remaining/rate);
+    const excess=Math.max(0,f.power-limit);
+    const crossing=excess&&k?Math.log1p(k*excess/loss)/k:0;
+    const hot=Math.min(duration,crossing);
+    const center=k?limit-loss/k:limit;
+    const power=!hot?f.power:hot===crossing?limit:center+(f.power-center)*Math.exp(-k*hot);
+    const span=Math.min(duration-hot,loss?power/loss:Infinity);
+    return {loss,rate,span,hot,center,k,power};
+  }
+  // Solid metal takes heat proportional to squared relative fire power.
+  // Integrate the hot exponential and normal linear segments separately so
+  // a frame crossing the threshold or the last bit of fuel adds no extra heat.
+  function heatingExposure(f,dt,forgePower,ranks={}){
+    if(!burning(f)||!Number.isFinite(dt)||dt<=0)return 0;
+    const {span,loss,hot,center,k,power}=curve(f,dt,ranks);
+    const end=power-loss*span;
+    let energy=span*(power*power+power*end+end*end)/3;
+    if(hot){
+      const amplitude=f.power-center;
+      energy+=center*center*hot-2*center*amplitude*Math.expm1(-k*hot)/k
+        -amplitude*amplitude*Math.expm1(-2*k*hot)/(2*k);
+    }
+    return energy/(forgePower*forgePower);
   }
   function exposure(f,dt,recommended=0,ranks={}){
     if(!burning(f)||!Number.isFinite(dt)||dt<=0)return 0;
-    const {span,loss}=curve(f,dt,ranks);
-    const k=B.smeltDelay, power=f.power;
+    const {span,loss,hot,center,k,power}=curve(f,dt,ranks);
+    let energy=0;
+    if(hot){
+      const strong=recommended<=power?hot:recommended>=f.power?0:
+        Math.log((f.power-center)/(recommended-center))/k;
+      energy=center*strong-(f.power-center)*Math.expm1(-k*strong)/k;
+      const weak=hot-strong;
+      if(weak){
+        const start=Math.min(f.power,recommended), d=B.smeltDelay;
+        // Integrate P/(1+d*(recommended-P)) for the exponential part.
+        if(!d)energy+=center*weak-(start-center)*Math.expm1(-k*weak)/k;
+        else{
+          const base=1+d*(recommended-center);
+          const log=Math.log1p(d*(start-power)/(1+d*(recommended-start)));
+          energy+=(center*weak+(1+d*recommended)*log/(k*d))/base;
+        }
+      }
+    }
+    return energy/B.referencePower+linearExposure(power,loss,span,recommended);
+  }
+  function linearExposure(power,loss,span,recommended){
+    const k=B.smeltDelay;
     // A recommendation of zero keeps heating on the original linear curve.
     if(!k||power-loss*span>=recommended)
       return span*(power-loss*span/2)/B.referencePower;
@@ -2937,16 +3004,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function tick(f,dt,ranks={}){
     if(!Number.isFinite(dt)||dt<=0)return;
     if(burning(f)){
-      const {span,loss,rate}=curve(f,dt,ranks);
-      f.remaining-=span*rate;
+      const {span,hot,power,loss,rate}=curve(f,dt,ranks);
+      f.remaining-=(hot+span)*rate;
       if(f.remaining<1e-8)f.remaining=0;
-      f.power-=span*loss;
+      f.power=power-span*loss;
       if(!f.remaining||f.power<1e-8)f.power=0;
     }
     f.cooldown=Math.max(0,(f.cooldown||0)-dt);
     if(f.cooldown<1e-8)f.cooldown=0;
   }
-  const api={fuels,air,maxPower,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,tick};
+  const api={fuels,air,maxPower,decay,fuelRate,gain,restore,lowerFuel,feed,pump,burning,exposure,heatingExposure,tick};
   if(typeof module!=='undefined')module.exports=api;
   if(root)root.ForgeFire=api;
 })(typeof window==='undefined'?null:window);
@@ -3457,7 +3524,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     .filter(node => materialUnlocks.includes(node.id)).map(node => [node.material, node.id]));
   const ORES = Balance.ores.map(meta => {
     const id = meta.id;
-    return { ...meta, unlockId:unlockByMaterial.get(id) || '', cost:B[id+'Cost'], minPower:B[id+'MinPower'],
+    return { ...meta, unlockId:unlockByMaterial.get(id) || '', cost:B[id+'Cost'], minPower:B[id+'MinPower'], forgePower:B[id+'ForgePower'],
       idealMin:B[id+'IdealMin'], idealMax:B[id+'IdealMax'], bestHits:B[id+'BestHits'],
       value:B[id+'Value'], seconds:B[id+'Seconds'], cooling:B[id+'Cooling'] };
   });
@@ -3510,7 +3577,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const name = recipe?.name || parts.map(o=>o.name).join('·')+' '+ratio.join(':')+' 합금';
     const color = [16,8,0].reduce((rgb,bits) => rgb | (Math.round(mean(o=>(o.color>>bits)&255))<<bits),0);
     const alloy = { id, name, recipe, ingot:name+' 주괴', blade:name+(recipe?' 검':'검'), color,
-      minPower:peak('minPower'), seconds:peak('seconds'),
+      minPower:peak('minPower'), forgePower:peak('forgePower'), seconds:peak('seconds'),
       idealMin:mean(o=>o.idealMin), idealMax:mean(o=>o.idealMax), bestHits:recipe?.bestHits||Math.round(mean(o=>o.bestHits)),
       value:mean(o=>o.value), cooling:mean(o=>o.cooling) };
     alloys.set(id,alloy);
@@ -3613,7 +3680,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     upgrade('equipment', 'insulation', '보온', '풀무질로 지핀 불의 화력이 더 오래 유지됩니다.', efficiency(Fire.decay,true)),
     upgrade('equipment', 'fireBonus', '화력 보너스', '같은 양의 공기로 더 강한 불을 지핍니다.', efficiency(r=>Fire.gain({fireBonus:r}))),
     upgrade('equipment', 'fuelSaving', '연료 절약', '같은 연료로 불을 더 오래 피웁니다.', efficiency(Fire.fuelRate,true)),
-    upgrade('equipment', 'bellows', '풀무', '한 번에 더 많은 공기를 넣어 연료의 최대 화력에 더 빨리 도달합니다.', efficiency(Fire.air)),
+    upgrade('equipment', 'bellows', '풀무', '한 번에 더 많은 공기를 넣어 더 강한 불을 유지합니다.', efficiency(Fire.air)),
     ...valueUpgrades('equipment', 'hammer', '단조 망치', '타격마다 단조량과 검의 가치가 더 많이 오릅니다.'),
     ...valueUpgrades('equipment', 'anvil', '모루', '금속이 천천히 식고 한 타의 가치가 오릅니다.'),
     upgrade('equipment', 'stockUnlock', '철제 광석 보관함 해금', '상인의 도구·가구 탭에서 철제 광석 보관함을 구매할 수 있습니다.', unlock),
@@ -3771,6 +3838,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       (1+Economy.alloyPower(effects,s.hits+1,ore.bestHits,smith.fever)/100);
     const multiplier = (s.additive === 'nickel' ? 1 + B.nickelBonus / 100 : 1) *
       (1+(effects.price||0)/100)*(s.hits===ore.bestHits?1+(effects.endPrice||0)/100:1);
+    const heatSpeed = (smith.fire.power / ore.forgePower) ** 2;
+    const baseHeatingRate = rate(r.furnace);
     const maxHeat = heatLimit(s.result?.treatments);
     const minHeat = s.result ? 0 : B.minHeat;
     return {
@@ -3783,12 +3852,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       minPower: ore.minPower, firePower: smith.fire.power, fireLimit: Fire.maxPower(smith.fire.fuel),
       canSmelt: Fire.burning(smith.fire),
       fireDecay: Fire.decay(r.insulation), fuelRate: Fire.fuelRate(r.fuelSaving), pumpGain: Fire.gain(r),
-      air: Fire.air(r.bellows), heatSpeed: smith.fire.power / B.referencePower,
+      air: Fire.air(r.bellows), heatSpeed, baseHeatingRate,
       idealMin: Math.max(B.minHeat, ore.idealMin - margin),
       idealMax: Math.max(ore.idealMax, Math.min(B.maxHeat - 2, ore.idealMax + margin)), heatScore: s.heatScore,
       smeltingTime: ore.seconds / (1 + B.smeltingStep / 100 * r.furnace),
       castTime: castingTime(ore), quenchTime: QUENCH_TIME,
-      heatingRate: rate(r.furnace), coolingRate: cooling(Balance.valueRank('anvil',r), ore),
+      heatingRate: baseHeatingRate * heatSpeed, coolingRate: cooling(Balance.valueRank('anvil',r), ore),
       power: power(Balance.valueRank('power',r)) * (100 + B.hammerStep * physicalRank('hammer',Balance.valueRank('hammer',r))) / 100 * strikeFactor,
       strikeFactor,
       bestHits: ore.bestHits, markChance: Math.min(1,markChance(r.critChance) + (!smith.fever?(effects.markChance||0)/100:0)),
@@ -4452,7 +4521,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         work.heat = (stage === 'smelting' ? work.timer : 1 - work.timer) * 100;
       } else if (stage === 'heating' || stage === 'reheating') {
         const st = statsFor(work, s);
-        const added = Fire.exposure(fire,dt,0,s.ranks) * st.heatingRate;
+        const added = Fire.heatingExposure(fire,dt,st.ore.forgePower,s.ranks) * st.baseHeatingRate;
         if (stage === 'reheating' && work.result && added > 0) work.result.reheated = true;
         work.heat += added;
         if (work.heat >= st.maxHeat - EPS) Object.assign(work, blank());
@@ -7926,7 +7995,7 @@ window.buildHearth = function (w) {
   function animate(time,power=0,fuelFraction=0,pumpAge=100,pumpInterval=.48,fuelId='wood'){
     // Light and flame height follow the same damped signal as the needle.
     // Fuel stock remains independent, even when the fire goes out.
-    const heat=readGauge(time,clamp(power/100),clamp(fuelFraction),fuelId),strength=Math.sqrt(heat);
+    const heat=readGauge(time,power<=80?clamp(power/125):1-.36*Math.exp(-(power-80)/45),clamp(fuelFraction),fuelId),strength=Math.sqrt(heat);
     const t=clamp(pumpAge/Math.max(.01,pumpInterval));
     const stroke=t<.36?t/.36:(1-t)/.64;
     press(stroke*stroke*(3-2*stroke));
@@ -12542,28 +12611,47 @@ window.forgeSkillMap=function(options){
         (i<r.rank?'earned':'')+(flash&&i===r.rank-1?' gained':'')+'"/>';
     }),'skill-ring');
   }
-  const lock=svg('-12 -12 24 24','<path d="M-4 0v-4a4 4 0 0 1 8 0v4" stroke="'+silver+'" stroke-width="2.4"/>'+
-    cut('M-7 -1H7V8H-7Z',brass)+cut('M-1 1H1V6H-1Z',ink),'skill-lock');
-  const glyph=id=>svg('0 0 24 24',icons[id],'skill-glyph');
+  // The next rank can have its own prerequisites, even on a partially filled ring.
+  function stateOf(r){
+    if(r.rank===r.max)return 'complete';
+    if(r.locked)return 'locked';
+    return r.affordable?'available':'insufficient';
+  }
+  function stateLabel(r,state){
+    if(state==='locked')return '잠김';
+    if(state==='insufficient')return '골드 부족';
+    return (r.max===1?'해금':'강화')+(state==='complete'?' 완료':' 가능');
+  }
+  const signals={
+    locked:'<path d="M7 11V9a5 5 0 0 1 10 0v2" fill="none" stroke="currentColor" stroke-width="3"/>'+
+      '<rect x="4" y="10" width="16" height="11" rx="2"/>'+cut('M11 13H13V18H11Z','#38404c'),
+    insufficient:cut('M4 10H20V14H4Z','currentColor'),
+    available:cut('M12 3L21 13H15V21H9V13H3Z','currentColor'),
+    complete:'<path d="M4 12L10 18L20 6" fill="none" stroke="currentColor" stroke-width="4"/>'
+  };
+  function emblem(r,state,flash=false){
+    return ring(r,flash)+svg('0 0 24 24',icons[r.id],'skill-glyph')+
+      svg('0 0 24 24',signals[state],'skill-signal signal-'+state);
+  }
   function node(r,flash){
     const {id,name,rank,max}=r,[x,y]=plan[id];
-    const state=rank===max?'complete':r.affordable?'available':'unavailable';
+    const state=stateOf(r);
     const single=hideRank(r);
-    const status=rank===max?completed(r):r.locked||gold(r.cost);
+    const status=stateLabel(r,state)+' · '+(state==='complete'?completed(r):r.locked||gold(r.cost));
     return '<button type="button" style="left:'+x+'px;top:'+y+'px" data-skill="'+id+'" data-state="'+state+
-      '" class="skill-node'+(r.locked?' locked':'')+'" aria-label="'+name+
+      '" class="skill-node'+(state==='locked'?' locked':'')+'" aria-label="'+name+
       (single?'':' '+rank+' / '+max)+' · '+status+
       '" aria-pressed="'+(selected===id)+'" aria-disabled="'+!r.affordable+'" aria-controls="skill-details">'+
-      ring(r,id===flash)+glyph(id)+
-      (r.locked?lock:'')+'<span'+(labelAbove(id)?' class="above"':'')+'>'+label(r)+'</span></button>';
+      emblem(r,state,id===flash)+'<span'+(labelAbove(id)?' class="above"':'')+'>'+label(r)+'</span></button>';
   }
   function describe(r){
-    const max=r.rank===r.max,unlocked=r.max===1,single=hideRank(r);
+    const state=stateOf(r),max=state==='complete',unlocked=r.max===1,single=hideRank(r);
     const met=!max&&!r.locked&&r.requirements&&s.upgradeRules[r.id]?.[r.rank+1];
     const status=max?completed(r):[r.locked,s.gold<r.cost?gold(r.cost-s.gold)+' 부족':''].filter(Boolean).join(' · ');
     const merchant=!max&&r.furnitureCost?'<span class="skill-fee">상점 구매가 '+gold(r.furnitureCost)+' 별도</span>':'';
-    detail.innerHTML='<div class="skill-badge" aria-hidden="true">'+ring(r,false)+glyph(r.id)+'</div>'+
+    detail.innerHTML='<div class="skill-badge" data-state="'+state+'" aria-hidden="true">'+emblem(r,state)+'</div>'+
       '<div class="skill-info"><h3>'+r.name+(single?'':' <b>'+r.rank+' / '+r.max+'</b>')+'</h3>'+
+      '<span class="skill-state" data-state="'+state+'">'+stateLabel(r,state)+'</span>'+
       '<p>'+r.description+merchant+'</p>'+
       (met?'<b class="skill-status">선행 조건 충족 · '+r.requirements+'</b>':'')+
       (status?'<b class="skill-status'+(max?'':' missing')+'">'+status+'</b>':'')+'</div><div class="skill-terms">'+
@@ -12899,7 +12987,7 @@ window.forgeMenus=function(options) {
     let description=item.description;
     if(item.kind==='fuel'){
       const seconds=Math.round(window.ForgeBalance.values[item.id+'Duration']/game.stats().fuelRate);
-      description='<b class="fuel-peak">연료 최대 화력 '+n(window.ForgeFire.maxPower(item.id))+'점</b> · '+n(seconds)+'초 연소';
+      description='<b class="fuel-peak">연료 기준 화력 '+n(window.ForgeFire.maxPower(item.id))+'점</b> · '+n(seconds)+'초 연소';
     }
     return '<div class="row ore-row'+(ore?'':' supply-row')+'" data-item="'+item.id+'"'+guided(item.id)+'>'+art(icon,ore?item.id:null)+
       (ore?heading:'<div>'+heading+'<p>'+description+'</p></div>')+
